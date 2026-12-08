@@ -2,6 +2,7 @@ package com.meridiantel.bss.ums.decode;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -67,6 +68,7 @@ public class Ra2025007MscOffsetTest {
         StringBuffer wrong = new StringBuffer();
         for (int i = 0; i < records.size(); i++) {
             UsageRecord u = (UsageRecord) records.get(i);
+            assertNull("decode error in record " + u.getSourcePosition(), u.getExtra().get("DECODE_ERROR"));
             String bcd = answerTimeWithOffset(u.getRawData());
             assertNotNull("answer time tag 0x84 in record " + u.getSourcePosition(), bcd);
             if (bcd.endsWith("+0800")) makassar++;
@@ -77,6 +79,7 @@ public class Ra2025007MscOffsetTest {
                         .append(u.getStartTime() == null ? "null" : iso(u.getStartTime()));
             }
         }
+        assertEquals("sample data: records on MSC_ID", 5, records.size());
         assertEquals("sample data: Makassar (+0800) records on MSC_ID", 2, makassar);
         assertEquals("RA-2025-007: MSC answer time decoded in stream zone, record offset ignored:" + wrong, "",
                 wrong.toString());
