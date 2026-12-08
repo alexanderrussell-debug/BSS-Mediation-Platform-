@@ -2,6 +2,7 @@ package com.meridiantel.bss.ums.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
@@ -86,6 +87,17 @@ public class UmsConfigTest {
         start(true, "--ums.streams=PGW_SG");
         List streams = ctx.getBean(StreamConfigLoader.class).load();
         assertEquals(1, streams.size());
+    }
+
+    @Test
+    public void testFtpCollectorFailsAtStartup() {
+        System.setProperty("ums.scheduler.autoStart", "false");
+        Exception e = assertThrows(Exception.class,
+                () -> start(true, "--ums.streams=MSC_ID", "--stream.MSC_ID.collector=FTP"));
+        Throwable root = e;
+        while (root.getCause() != null) root = root.getCause();
+        assertTrue(root instanceof IllegalArgumentException, String.valueOf(root));
+        assertTrue(root.getMessage().contains("collector=FTP is no longer supported"), root.getMessage());
     }
 
     @Test

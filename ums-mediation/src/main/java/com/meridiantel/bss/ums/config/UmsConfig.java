@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 import com.meridiantel.bss.ums.audit.AuditLogger;
 import com.meridiantel.bss.ums.collect.CollectorFactory;
+import com.meridiantel.bss.ums.core.StreamConfig;
 import com.meridiantel.bss.ums.core.StreamConfigLoader;
 import com.meridiantel.bss.ums.decode.DecoderFactory;
 import com.meridiantel.bss.ums.engine.MediationEngine;
@@ -149,7 +150,12 @@ public class UmsConfig {
     }
 
     @Bean
-    public MediationEngine mediationEngine(StreamConfigLoader streamConfigLoader, StreamProcessor streamProcessor) {
+    public MediationEngine mediationEngine(StreamConfigLoader streamConfigLoader, StreamProcessor streamProcessor,
+            CollectorFactory collectorFactory) {
+        // fail at startup, not in the first cycle, on an unsupported collector (e.g. collector=FTP)
+        for (Object o : streamConfigLoader.load()) {
+            collectorFactory.getCollector(((StreamConfig) o).getCollector());
+        }
         MediationEngine m = new MediationEngine();
         m.setStreamConfigLoader(streamConfigLoader);
         m.setStreamProcessor(streamProcessor);
