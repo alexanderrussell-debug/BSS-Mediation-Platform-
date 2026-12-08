@@ -17,7 +17,9 @@ import com.meridiantel.bss.ums.core.UmsConstants;
 import com.meridiantel.bss.ums.core.UsageRecord;
 import com.meridiantel.bss.ums.decode.Decoder;
 import com.meridiantel.bss.ums.decode.DecoderFactory;
+import com.meridiantel.bss.ums.dedupsvc.KafkaDedupAggregation;
 import com.meridiantel.bss.ums.output.OutputSet;
+import com.meridiantel.bss.ums.process.DedupAggregationStage;
 import com.meridiantel.bss.ums.process.DuplicateChecker;
 import com.meridiantel.bss.ums.process.FraudRule;
 import com.meridiantel.bss.ums.process.PartialCdrAggregator;
@@ -48,6 +50,8 @@ public class StreamProcessor {
     private RecordFilter filter;
     private FraudRule fraudRule;
     private AuditLogger auditLogger;
+    /** ums.dedup.mode=kafka; null: in-process DuplicateChecker + PartialCdrAggregator */
+    private KafkaDedupAggregation dedupService;
 
     /** @return control totals of the files processed */
     public List processStream(StreamConfig cfg) {
@@ -78,6 +82,10 @@ public class StreamProcessor {
             out = OutputSet.open(dataDir, cfg);
             Decoder decoder = decoderFactory.getDecoder(cfg.getType());
             List records = decoder.decode(file, cfg);
+            if (dedupService != null) {
+                processViaDedupService(cfg, file, records, ct, out);
+                records = List.of();
+            }
 
             for (int i = 0; i < records.size(); i++) {
                 UsageRecord u = (UsageRecord) records.get(i);
@@ -155,8 +163,10 @@ public class StreamProcessor {
             log.info(ct.toString());
         }
 
-        duplicateChecker.save();
-        aggregator.save();
+        if (dedupService == null) {
+            duplicateChecker.save();
+            aggregator.save();
+        }
 
         if (ct.status.startsWith("ERROR")) {
             FileUtil.moveTo(file, dataDir + "/error/" + cfg.getName());
@@ -164,6 +174,105 @@ public class StreamProcessor {
             FileUtil.archive(file, dataDir + "/archive/" + cfg.getName());
         }
         return ct;
+    }
+
+    /** filter -> fraud -> distribute, as the in-process loop (ums.dedup.mode=kafka) */
+    private void distribute(UsageRecord u, ControlTotals ct, OutputSet out) throws Exception {
+        String reason = filter.filter(u);
+        if (reason != null) {
+            ct.filtered++;
+            log.debug("Filtered (" + reason + "): " + u);
+            return;
+        }
+
+        if (fraudRule.isSuspicious(u)) {
+            out.fraud.write(u);
+            ct.fraud++;
+        }
+
+        out.dwh.write(u);
+        if (UmsConstants.PREPAID.equals(u.getPaymentType())) {
+            out.ocs.write(u);
+        } else {
+            out.billing.write(u);
+        }
+        ct.written++;
+        ct.totalDurationSec += u.getDurationSec();
+        ct.totalVolumeBytes += u.getVolumeBytes();
+    }
+
+    /**
+     * ums.dedup.mode=kafka: validate + normalise every record, let dedup-aggregation-svc dedup and
+     * aggregate them, enrich the PASS records of each segment and register the survivors with it
+     * (UMS-301), then distribute in record order: the same outputs and control totals as the
+     * in-process chain. A service failure fails the file before anything is written.
+     */
+    private void processViaDedupService(StreamConfig cfg, File file, List records, ControlTotals ct, OutputSet out)
+            throws Exception {
+        int n = records.size();
+        UsageRecord[] rec = new UsageRecord[n];
+        RejectException[] rejects = new RejectException[n];
+        char[] action = new char[n];
+        List<Integer> idx = new ArrayList<>();
+        List<UsageRecord> normalized = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            UsageRecord u = (UsageRecord) records.get(i);
+            rec[i] = u;
+            ct.input++;
+            try {
+                validator.validate(u);
+                normalizer.normalize(u, cfg);
+                idx.add(i);
+                normalized.add(u);
+            } catch (RejectException re) {
+                action[i] = 'R';
+                rejects[i] = re;
+            }
+        }
+        if (!idx.isEmpty()) {
+            int[] indexes = new int[idx.size()];
+            for (int i = 0; i < indexes.length; i++) {
+                indexes[i] = idx.get(i);
+            }
+            try (KafkaDedupAggregation.FileSession s = dedupService.open(cfg, file.getName(), indexes, normalized)) {
+                do {
+                    List<Integer> enriched = new ArrayList<>();
+                    for (DedupAggregationStage.Result r : s.next()) {
+                        int i = r.recordIndex();
+                        if (r.outcome() == DedupAggregationStage.Outcome.DUPLICATE) {
+                            action[i] = 'D';
+                        } else if (r.outcome() == DedupAggregationStage.Outcome.HELD) {
+                            action[i] = 'H';
+                        } else {
+                            rec[i] = r.record();
+                            try {
+                                enricher.enrich(rec[i], cfg);
+                                enriched.add(i);
+                            } catch (RejectException re) {
+                                action[i] = 'R';
+                                rejects[i] = re;
+                            }
+                        }
+                    }
+                    boolean[] marked = s.mark(enriched);
+                    for (int j = 0; j < marked.length; j++) {
+                        action[enriched.get(j)] = marked[j] ? 'W' : 'D';
+                    }
+                } while (!s.done());
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            switch (action[i]) {
+                case 'R' -> {
+                    ct.rejected++;
+                    out.reject.write(rec[i], rejects[i]);
+                }
+                case 'D' -> ct.duplicates++;
+                case 'H' -> ct.held++;
+                case 'W' -> distribute(rec[i], ct, out);
+                default -> throw new IllegalStateException("dedup-aggregation-svc did not answer record " + i + " of " + file.getName());
+            }
+        }
     }
 
     public void setDataDir(String dataDir) { this.dataDir = dataDir; }
@@ -178,4 +287,5 @@ public class StreamProcessor {
     public void setFilter(RecordFilter filter) { this.filter = filter; }
     public void setFraudRule(FraudRule fraudRule) { this.fraudRule = fraudRule; }
     public void setAuditLogger(AuditLogger auditLogger) { this.auditLogger = auditLogger; }
+    public void setDedupService(KafkaDedupAggregation dedupService) { this.dedupService = dedupService; }
 }

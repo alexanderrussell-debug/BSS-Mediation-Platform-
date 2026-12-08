@@ -80,6 +80,25 @@ public class DuplicateChecker {
         return t + "|" + u.getServedMsisdn() + "|" + u.getStartTime().getTime() + "|" + u.getDurationSec() + "|" + u.getNodeId();
     }
 
+    /** The key {@link #isDuplicate} / {@link #markProcessed} use for the record. */
+    public String keyOf(UsageRecord u) {
+        return key(u);
+    }
+
+    public synchronized boolean contains(String key) {
+        return keys.contains(key);
+    }
+
+    /** Registers a key directly (replaying a committed change). */
+    public synchronized boolean markKey(String key) {
+        return keys.add(key);
+    }
+
+    /** Removes a key registered by a change that was not committed. */
+    public synchronized void forget(String key) {
+        keys.remove(key);
+    }
+
     public synchronized int size() {
         return keys.size();
     }

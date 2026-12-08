@@ -9,6 +9,14 @@ public final class UmsTopics {
     public static final String USAGE_REJECTED = "usage.rejected";
     /** {@link com.meridiantel.bss.ums.avro.DecodedFileEvent}: one per decoded file, after its records. */
     public static final String USAGE_FILES = "usage.files";
+    /** {@link com.meridiantel.bss.ums.avro.NormalizedRecordEvent}: validated, normalised records for dedup-aggregation-svc. */
+    public static final String USAGE_NORMALIZED = "usage.normalized";
+    /** {@link com.meridiantel.bss.ums.avro.DedupResultEvent}: dedup + aggregate outcome per record. */
+    public static final String USAGE_DEDUPED = "usage.deduped";
+    /** {@link com.meridiantel.bss.ums.avro.DedupMarkEvent}: records of a segment that survived enrichment. */
+    public static final String USAGE_DEDUP_MARKS = "usage.dedup.marks";
+    /** {@link com.meridiantel.bss.ums.avro.DedupFileEvent}: segment / commit progress of a file in dedup-aggregation-svc. */
+    public static final String USAGE_DEDUP_FILES = "usage.dedup.files";
 
     /** Header with the schema the value was written with, e.g. {@code usage.raw/v1}. */
     public static final String HEADER_SCHEMA = "ums-schema";

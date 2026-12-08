@@ -7,7 +7,8 @@
 # Env: GM_IMAGE (default ums-golden), GM_FAKETIME, GM_MODE, GM_STREAMS (see container-run.sh),
 #      GM_COMPOSE_PROJECT (default ums-gm), GM_COMPOSE_BUILD (1 = rebuild decoder-svc, default 1),
 #      GM_KEEP (1 = leave the compose stack running), plus the docker-compose.yml image overrides.
-# decoder-svc's log is written next to OUTPUT_DIR (OUTPUT_DIR.decoder-svc.log).
+#      GM_DEDUP_MODE=kafka also runs dedup + aggregate in dedup-aggregation-svc (ums.dedup.mode=kafka).
+# decoder-svc's log is written next to OUTPUT_DIR (OUTPUT_DIR.decoder-svc.log, OUTPUT_DIR.dedup-aggregation-svc.log).
 set -e
 IN=$1
 OUT=$2
@@ -25,6 +26,7 @@ cid=
 cleanup() {
     [ -n "$cid" ] && docker rm -f "$cid" >/dev/null 2>&1
     compose logs --no-color decoder-svc > "$OUT.decoder-svc.log" 2>&1 || true
+    [ "${GM_DEDUP_MODE:-local}" = kafka ] && compose logs --no-color dedup-aggregation-svc > "$OUT.dedup-aggregation-svc.log" 2>&1 || true
     [ "${GM_KEEP:-0}" = 1 ] || compose down -v --remove-orphans >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -46,6 +48,20 @@ until [ "$(compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-serv
 done
 
 set -- -e UMS_DECODE_MODE=kafka -e UMS_DECODE_INBOX=/var/ums/decoder-inbox -e KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+
+if [ "${GM_DEDUP_MODE:-local}" = kafka ]; then
+    [ "${GM_COMPOSE_BUILD:-1}" = 1 ] && compose build dedup-aggregation-svc
+    compose up -d dedup-aggregation-svc
+    echo "=== waiting for dedup-aggregation-svc to create usage.normalized / usage.deduped / usage.dedup.marks / usage.dedup.files"
+    i=0
+    until [ "$(compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list 2>/dev/null \
+              | grep -cxE 'usage\.(normalized|deduped|dedup\.marks|dedup\.files)')" = 4 ]; do
+        i=$((i + 1))
+        [ $i -le 60 ] || { echo "dedup-aggregation-svc did not create its topics" >&2; compose logs dedup-aggregation-svc >&2; exit 2; }
+        sleep 2
+    done
+    set -- "$@" -e UMS_DEDUP_MODE=kafka
+fi
 for v in GM_FAKETIME GM_MODE GM_STREAMS; do
     eval "val=\${$v-}"
     [ -n "$val" ] && set -- "$@" -e "$v=$val"

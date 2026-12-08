@@ -1,0 +1,15 @@
+{
+  "type": "record",
+  "name": "DedupResultEvent",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "Topic usage.deduped: dedup + aggregate outcome of one usage.normalized record, written in the same transaction as the usage.dedup.files event of its segment. Key: <sourceStream>/<sourceFile>.",
+  "fields": [
+    {"name": "fileId", "type": "string"},
+    {"name": "segment", "type": "int", "doc": "segment of the file the record was evaluated in (0, 1, ...)"},
+    {"name": "recordIndex", "type": "int", "doc": "recordIndex of the usage.normalized record"},
+    {"name": "outcome", "type": {"type": "enum", "name": "DedupOutcome", "symbols": ["PASS", "DUPLICATE", "HELD"],
+      "doc": "PASS: enrich the record, then report it on usage.dedup.marks if it survives enrichment; DUPLICATE: already processed; HELD: a non-final partial kept in pending.ser"}},
+    {"name": "record", "type": ["null", "com.meridiantel.bss.ums.avro.UsageRecordData"], "default": null,
+      "doc": "PASS only: the record to continue with - for a final data partial the aggregated session (summed duration and volume, partialCount)"}
+  ]
+}

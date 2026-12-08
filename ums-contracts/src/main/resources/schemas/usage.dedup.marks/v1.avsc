@@ -1,0 +1,23 @@
+{
+  "type" : "record",
+  "name" : "DedupMarkEvent",
+  "namespace" : "com.meridiantel.bss.ums.avro",
+  "doc" : "Topic usage.dedup.marks: the PASS records of a segment that survived enrichment and must be registered as processed (UMS-301: enrichment rejects are left out so they can be recycled). Exactly one per segment. Key: <sourceStream>/<sourceFile>.",
+  "fields" : [ {
+    "name" : "fileId",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    }
+  }, {
+    "name" : "segment",
+    "type" : "int"
+  }, {
+    "name" : "recordIndexes",
+    "type" : {
+      "type" : "array",
+      "items" : "int"
+    },
+    "doc" : "in file order"
+  } ]
+}

@@ -1,0 +1,18 @@
+{
+  "type": "record",
+  "name": "DedupFileEvent",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "Topic usage.dedup.files: progress of a file through dedup-aggregation-svc, written in the same transaction as the usage.deduped results it announces. Key: <sourceStream>/<sourceFile>.",
+  "fields": [
+    {"name": "fileId", "type": "string"},
+    {"name": "sourceStream", "type": "string"},
+    {"name": "sourceFile", "type": "string"},
+    {"name": "segment", "type": "int", "doc": "OPEN: the segment whose results follow; COMMITTED: one past the last segment"},
+    {"name": "status", "type": {"type": "enum", "name": "DedupStatus", "symbols": ["OPEN", "COMMITTED", "FAILED"],
+      "doc": "OPEN: resultCount results of this segment are on usage.deduped, answer with usage.dedup.marks; COMMITTED: the file's dedup and pending state is saved; FAILED: nothing of the file was kept"}},
+    {"name": "resultCount", "type": "int", "doc": "usage.deduped events of this segment"},
+    {"name": "marked", "type": {"type": "array", "items": "boolean"}, "default": [],
+      "doc": "answer to the marks of the previous segment, one per recordIndex in its order: false = already registered, count it as a duplicate"},
+    {"name": "error", "type": ["null", "string"], "default": null, "doc": "FAILED only"}
+  ]
+}

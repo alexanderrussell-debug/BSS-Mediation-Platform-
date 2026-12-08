@@ -13,6 +13,10 @@ import org.apache.avro.specific.SpecificData;
 import org.apache.avro.specific.SpecificRecord;
 
 import com.meridiantel.bss.ums.avro.DecodedFileEvent;
+import com.meridiantel.bss.ums.avro.DedupFileEvent;
+import com.meridiantel.bss.ums.avro.DedupMarkEvent;
+import com.meridiantel.bss.ums.avro.DedupResultEvent;
+import com.meridiantel.bss.ums.avro.NormalizedRecordEvent;
 import com.meridiantel.bss.ums.avro.UsageRawEvent;
 import com.meridiantel.bss.ums.avro.UsageRejectedEvent;
 
@@ -30,6 +34,14 @@ public final class UmsWireCodec<T extends SpecificRecord> {
             new UmsWireCodec<>(UmsTopics.USAGE_REJECTED, UsageRejectedEvent.getClassSchema());
     public static final UmsWireCodec<DecodedFileEvent> USAGE_FILES =
             new UmsWireCodec<>(UmsTopics.USAGE_FILES, DecodedFileEvent.getClassSchema());
+    public static final UmsWireCodec<NormalizedRecordEvent> USAGE_NORMALIZED =
+            new UmsWireCodec<>(UmsTopics.USAGE_NORMALIZED, NormalizedRecordEvent.getClassSchema());
+    public static final UmsWireCodec<DedupResultEvent> USAGE_DEDUPED =
+            new UmsWireCodec<>(UmsTopics.USAGE_DEDUPED, DedupResultEvent.getClassSchema());
+    public static final UmsWireCodec<DedupMarkEvent> USAGE_DEDUP_MARKS =
+            new UmsWireCodec<>(UmsTopics.USAGE_DEDUP_MARKS, DedupMarkEvent.getClassSchema());
+    public static final UmsWireCodec<DedupFileEvent> USAGE_DEDUP_FILES =
+            new UmsWireCodec<>(UmsTopics.USAGE_DEDUP_FILES, DedupFileEvent.getClassSchema());
 
     private final String topic;
     private final BinaryMessageEncoder<T> encoder;
