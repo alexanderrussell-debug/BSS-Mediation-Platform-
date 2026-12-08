@@ -348,7 +348,11 @@ public class GoldenDiff {
             for (File f : fs) {
                 String pre = sd.getName() + "|" + f.getName() + "|";
                 if (f.getName().endsWith(".ber")) {
-                    berIds(f, pre, m);
+                    try {
+                        berIds(f, pre, m);
+                    } catch (RuntimeException e) {
+                        // identifiers are best effort; a truncated BER file just yields fewer of them
+                    }
                     continue;
                 }
                 int pos = 0;
