@@ -11,6 +11,7 @@ Guidance for agents working in this repository. Business context: `ums-mediation
 | `ums-archrules` | `UmsServiceRules` — ArchUnit rules every service imports | |
 | `ums-mediation` | The monolith (collect → … → distribute/audit/archive) and the golden master | Stage by stage, delegates to services behind a mode switch (`ums.decode.mode`). |
 | `decoder-svc` | First extracted service (Spring Boot 3, Java 21) | Reference for new services. |
+| `fraud-svc` | Fraud stage (`FraudRule`, FMS feed) over `usage.fraud.candidates` / `usage.fraud` | `ums.fraud.mode`. |
 
 Build everything from the root: `mvn clean install` (JDK 21, Maven 3.9). Encoding stays ISO-8859-1
 everywhere — output files depend on it.

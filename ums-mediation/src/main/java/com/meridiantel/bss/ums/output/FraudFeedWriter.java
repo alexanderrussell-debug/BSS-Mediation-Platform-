@@ -3,7 +3,7 @@ package com.meridiantel.bss.ums.output;
 import java.io.IOException;
 
 import com.meridiantel.bss.ums.core.UsageRecord;
-import com.meridiantel.bss.ums.util.DateUtil;
+import com.meridiantel.bss.ums.process.FmsFeedRecord;
 
 /** Near-real-time feed for the FMS. */
 public class FraudFeedWriter extends OutputFile {
@@ -13,9 +13,12 @@ public class FraudFeedWriter extends OutputFile {
     }
 
     public void write(UsageRecord u) throws IOException {
-        line(u.getServedMsisdn() + ";" + u.getAccountNo() + ";" + u.getRecordType() + ";" + u.getOtherParty() + ";"
-                + DateUtil.format(u.getStartTime(), "yyyyMMddHHmmss", "UTC") + ";" + u.getDurationSec() + ";"
-                + u.getVolumeBytes() + ";" + u.getZone() + ";" + (u.isRoaming() ? u.getRoamingPartner() : ""));
+        write(FmsFeedRecord.format(u));
+    }
+
+    /** A line already formatted by {@link FmsFeedRecord} (fraud-svc verdicts). */
+    public void write(String fmsRecord) throws IOException {
+        line(fmsRecord);
         count++;
     }
 }

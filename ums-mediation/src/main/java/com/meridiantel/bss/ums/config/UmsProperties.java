@@ -21,7 +21,8 @@ public record UmsProperties(
         @Valid @NotNull Ref ref,
         @Valid @NotNull Tariff tariff,
         @Valid @NotNull Filter filter,
-        @Valid Decode decode) {
+        @Valid Decode decode,
+        @Valid Fraud fraud) {
 
     public record Archive(boolean enabled) {
     }
@@ -47,5 +48,14 @@ public record UmsProperties(
     }
 
     public record Kafka(@NotBlank String bootstrapServers) {
+    }
+
+    public enum FraudMode { LOCAL, KAFKA }
+
+    /**
+     * @param mode    LOCAL: FraudRule in-process; KAFKA: screen in fraud-svc (usage.fraud.candidates / usage.fraud)
+     * @param timeout how long to wait for fraud-svc's verdicts per file
+     */
+    public record Fraud(@NotNull FraudMode mode, @NotNull java.time.Duration timeout, @Valid @NotNull Kafka kafka) {
     }
 }

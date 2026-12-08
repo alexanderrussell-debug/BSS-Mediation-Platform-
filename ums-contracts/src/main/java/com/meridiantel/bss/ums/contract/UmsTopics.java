@@ -9,6 +9,10 @@ public final class UmsTopics {
     public static final String USAGE_REJECTED = "usage.rejected";
     /** {@link com.meridiantel.bss.ums.avro.DecodedFileEvent}: one per decoded file, after its records. */
     public static final String USAGE_FILES = "usage.files";
+    /** {@link com.meridiantel.bss.ums.avro.FraudCandidateEvent}: enriched records to screen (UMS to fraud-svc). */
+    public static final String USAGE_FRAUD_CANDIDATES = "usage.fraud.candidates";
+    /** {@link com.meridiantel.bss.ums.avro.FraudVerdictEvent}: one verdict per candidate (fraud-svc to UMS). */
+    public static final String USAGE_FRAUD = "usage.fraud";
 
     /** Header with the schema the value was written with, e.g. {@code usage.raw/v1}. */
     public static final String HEADER_SCHEMA = "ums-schema";

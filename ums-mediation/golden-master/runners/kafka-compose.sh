@@ -7,7 +7,8 @@
 # Env: GM_IMAGE (default ums-golden), GM_FAKETIME, GM_MODE, GM_STREAMS (see container-run.sh),
 #      GM_COMPOSE_PROJECT (default ums-gm), GM_COMPOSE_BUILD (1 = rebuild decoder-svc, default 1),
 #      GM_KEEP (1 = leave the compose stack running), plus the docker-compose.yml image overrides.
-# decoder-svc's log is written next to OUTPUT_DIR (OUTPUT_DIR.decoder-svc.log).
+#      GM_FRAUD_MODE (kafka = also run the fraud stage in fraud-svc, ums.fraud.mode=kafka; default local)
+# decoder-svc's log is written next to OUTPUT_DIR (OUTPUT_DIR.decoder-svc.log, OUTPUT_DIR.fraud-svc.log).
 set -e
 IN=$1
 OUT=$2
@@ -25,6 +26,7 @@ cid=
 cleanup() {
     [ -n "$cid" ] && docker rm -f "$cid" >/dev/null 2>&1
     compose logs --no-color decoder-svc > "$OUT.decoder-svc.log" 2>&1 || true
+    [ "${GM_FRAUD_MODE:-local}" = kafka ] && { compose logs --no-color fraud-svc > "$OUT.fraud-svc.log" 2>&1 || true; }
     [ "${GM_KEEP:-0}" = 1 ] || compose down -v --remove-orphans >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -45,7 +47,21 @@ until [ "$(compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-serv
     sleep 2
 done
 
+if [ "${GM_FRAUD_MODE:-local}" = kafka ]; then
+    [ "${GM_COMPOSE_BUILD:-1}" = 1 ] && compose build fraud-svc
+    compose up -d fraud-svc
+    echo "=== waiting for fraud-svc to create usage.fraud.candidates / usage.fraud"
+    i=0
+    until [ "$(compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list 2>/dev/null \
+              | grep -cxE 'usage\.fraud(\.candidates)?')" = 2 ]; do
+        i=$((i + 1))
+        [ $i -le 60 ] || { echo "fraud-svc did not create its topics" >&2; compose logs fraud-svc >&2; exit 2; }
+        sleep 2
+    done
+fi
+
 set -- -e UMS_DECODE_MODE=kafka -e UMS_DECODE_INBOX=/var/ums/decoder-inbox -e KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+[ "${GM_FRAUD_MODE:-local}" = kafka ] && set -- "$@" -e UMS_FRAUD_MODE=kafka
 for v in GM_FAKETIME GM_MODE GM_STREAMS; do
     eval "val=\${$v-}"
     [ -n "$val" ] && set -- "$@" -e "$v=$val"

@@ -17,8 +17,11 @@ import com.meridiantel.bss.ums.decode.DecoderFactory;
 import com.meridiantel.bss.ums.decodesvc.KafkaDecoderFactory;
 import com.meridiantel.bss.ums.engine.MediationEngine;
 import com.meridiantel.bss.ums.engine.StreamProcessor;
+import com.meridiantel.bss.ums.fraudsvc.KafkaFraudStage;
 import com.meridiantel.bss.ums.process.DuplicateChecker;
 import com.meridiantel.bss.ums.process.FraudRule;
+import com.meridiantel.bss.ums.process.FraudStage;
+import com.meridiantel.bss.ums.process.LocalFraudStage;
 import com.meridiantel.bss.ums.process.PartialCdrAggregator;
 import com.meridiantel.bss.ums.process.RecordEnricher;
 import com.meridiantel.bss.ums.process.RecordFilter;
@@ -121,6 +124,16 @@ public class UmsConfig {
         return new FraudRule();
     }
 
+    /** ums.fraud.mode=local (default): FraudRule in-process; kafka: fraud-svc (see README "fraud-svc"). */
+    @Bean
+    public FraudStage fraudStage(UmsProperties p, FraudRule fraudRule) {
+        UmsProperties.Fraud f = p.fraud();
+        if (f == null || f.mode() == UmsProperties.FraudMode.LOCAL) {
+            return new LocalFraudStage(fraudRule);
+        }
+        return new KafkaFraudStage(f.kafka().bootstrapServers(), f.timeout());
+    }
+
     @Bean
     public AuditLogger auditLogger(UmsProperties p) {
         AuditLogger a = new AuditLogger();
@@ -132,7 +145,7 @@ public class UmsConfig {
     public StreamProcessor streamProcessor(UmsProperties p, CollectorFactory collectorFactory,
             DecoderFactory decoderFactory, RecordValidator validator, RecordNormalizer normalizer,
             DuplicateChecker duplicateChecker, PartialCdrAggregator aggregator, RecordEnricher enricher,
-            RecordFilter filter, FraudRule fraudRule, AuditLogger auditLogger) {
+            RecordFilter filter, FraudStage fraudStage, AuditLogger auditLogger) {
         StreamProcessor s = new StreamProcessor();
         s.setDataDir(p.dataDir());
         s.setArchiveEnabled(p.archive().enabled());
@@ -144,7 +157,7 @@ public class UmsConfig {
         s.setAggregator(aggregator);
         s.setEnricher(enricher);
         s.setFilter(filter);
-        s.setFraudRule(fraudRule);
+        s.setFraudStage(fraudStage);
         s.setAuditLogger(auditLogger);
         return s;
     }

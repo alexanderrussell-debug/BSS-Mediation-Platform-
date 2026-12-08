@@ -1,0 +1,26 @@
+{
+  "type": "record",
+  "name": "FraudCandidateEvent",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "Topic usage.fraud.candidates: one enriched record that passed validation, dedup, aggregation and filtering, to be screened by fraud-svc. All candidates of an input file are written in one Kafka transaction. Key: <sourceStream>/<sourceFile>.",
+  "fields": [
+    {"name": "screeningId", "type": "string", "doc": "id of the screening of one input file (one per file and attempt)"},
+    {"name": "recordIndex", "type": "int", "doc": "0-based position among the file's candidates, in distribution order"},
+    {"name": "fileRecordCount", "type": "int", "doc": "candidates of the file"},
+    {"name": "record", "type": "com.meridiantel.bss.ums.avro.UsageRecordData"},
+    {"name": "enrichment", "type": {
+      "type": "record",
+      "name": "EnrichmentData",
+      "doc": "Fields set by the enrich stage (subscriber, rating zone, roaming partner).",
+      "fields": [
+        {"name": "accountNo", "type": ["null", "string"], "default": null},
+        {"name": "ratePlan", "type": ["null", "string"], "default": null},
+        {"name": "paymentType", "type": ["null", "string"], "default": null},
+        {"name": "zone", "type": ["null", "string"], "default": null},
+        {"name": "tariffBand", "type": ["null", "string"], "default": null},
+        {"name": "roaming", "type": "boolean", "default": false},
+        {"name": "roamingPartner", "type": ["null", "string"], "default": null}
+      ]
+    }}
+  ]
+}

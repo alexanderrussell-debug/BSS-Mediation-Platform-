@@ -1,0 +1,232 @@
+{
+  "type" : "record",
+  "name" : "FraudCandidateEvent",
+  "namespace" : "com.meridiantel.bss.ums.avro",
+  "doc" : "Topic usage.fraud.candidates: one enriched record that passed validation, dedup, aggregation and filtering, to be screened by fraud-svc. All candidates of an input file are written in one Kafka transaction. Key: <sourceStream>/<sourceFile>.",
+  "fields" : [ {
+    "name" : "screeningId",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    },
+    "doc" : "id of the screening of one input file (one per file and attempt)"
+  }, {
+    "name" : "recordIndex",
+    "type" : "int",
+    "doc" : "0-based position among the file's candidates, in distribution order"
+  }, {
+    "name" : "fileRecordCount",
+    "type" : "int",
+    "doc" : "candidates of the file"
+  }, {
+    "name" : "record",
+    "type" : {
+      "type" : "record",
+      "name" : "UsageRecordData",
+      "doc" : "A UsageRecord as produced by the decode stage (before validation, normalisation and enrichment).",
+      "fields" : [ {
+        "name" : "sourceStream",
+        "type" : {
+          "type" : "string",
+          "avro.java.string" : "String"
+        }
+      }, {
+        "name" : "sourceFile",
+        "type" : {
+          "type" : "string",
+          "avro.java.string" : "String"
+        }
+      }, {
+        "name" : "sourcePosition",
+        "type" : "int"
+      }, {
+        "name" : "rawData",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "recordType",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "doc" : "BillCore event code (VMO, VMT, VCF, GPR, SMO); null if the switch type is unknown",
+        "default" : null
+      }, {
+        "name" : "servedMsisdn",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "servedInternational",
+        "type" : "boolean",
+        "default" : false
+      }, {
+        "name" : "servedImsi",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "otherParty",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "otherInternational",
+        "type" : "boolean",
+        "default" : false
+      }, {
+        "name" : "startTime",
+        "type" : [ "null", {
+          "type" : "long",
+          "logicalType" : "timestamp-millis"
+        } ],
+        "default" : null
+      }, {
+        "name" : "durationSec",
+        "type" : "long",
+        "default" : 0
+      }, {
+        "name" : "volumeBytes",
+        "type" : "long",
+        "default" : 0
+      }, {
+        "name" : "nodeId",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "servingMccMnc",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "causeCode",
+        "type" : "int",
+        "default" : 0
+      }, {
+        "name" : "chargingId",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "partialSeq",
+        "type" : "int",
+        "default" : 0
+      }, {
+        "name" : "partialFinal",
+        "type" : "boolean",
+        "default" : true
+      }, {
+        "name" : "partialCount",
+        "type" : "int",
+        "default" : 1
+      }, {
+        "name" : "apn",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "ratType",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "smsStatus",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "smsSegments",
+        "type" : "int",
+        "default" : 0
+      }, {
+        "name" : "extra",
+        "type" : {
+          "type" : "map",
+          "values" : {
+            "type" : "string",
+            "avro.java.string" : "String"
+          },
+          "avro.java.string" : "String"
+        },
+        "doc" : "UsageRecord.extra (SEQ, MSG_ID, RAW_TYPE, DECODE_ERROR, ...)",
+        "default" : { }
+      } ]
+    }
+  }, {
+    "name" : "enrichment",
+    "type" : {
+      "type" : "record",
+      "name" : "EnrichmentData",
+      "doc" : "Fields set by the enrich stage (subscriber, rating zone, roaming partner).",
+      "fields" : [ {
+        "name" : "accountNo",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "ratePlan",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "paymentType",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "zone",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "tariffBand",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "roaming",
+        "type" : "boolean",
+        "default" : false
+      }, {
+        "name" : "roamingPartner",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      } ]
+    }
+  } ]
+}

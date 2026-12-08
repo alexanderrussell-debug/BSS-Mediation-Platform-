@@ -16,6 +16,7 @@ COPY ums-core ./ums-core
 COPY ums-contracts ./ums-contracts
 COPY ums-archrules ./ums-archrules
 COPY decoder-svc ./decoder-svc
+COPY fraud-svc/pom.xml ./fraud-svc/
 # reactor member (not built here) + what the contract test reads from it
 COPY ums-mediation/pom.xml ./ums-mediation/
 COPY ums-mediation/src/main/resources/ums.properties ./ums-mediation/src/main/resources/
