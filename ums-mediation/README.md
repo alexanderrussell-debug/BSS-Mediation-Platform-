@@ -48,7 +48,7 @@ Every 15 minutes the Spring scheduler triggers a cycle (skipped if the previous 
 ## Building
 
 Requires **JDK 21** and Maven 3.9. UMS is part of the root Maven reactor (`ums-core`,
-`ums-contracts`, `ums-archrules`, `ums-mediation`, `decoder-svc`); build from the repository root:
+`ums-contracts`, `ums-archrules`, `ums-mediation`, `decoder-svc`, `dedup-aggregation-svc`); build from the repository root:
 
 ```bash
 mvn clean install                                  # all modules and tests
@@ -109,6 +109,21 @@ not answer within `ums.decode.timeout` (120s), the file goes to `error/` as an u
 ```bash
 docker compose up -d --build kafka decoder-svc    # from the repository root
 docker compose run --rm ums                       # gen-samples + run-once in kafka mode
+```
+
+## Dedup + aggregate stage: in-process or dedup-aggregation-svc
+
+`ums.dedup.mode=local` (default) keeps `DuplicateChecker` / `PartialCdrAggregator` in-process, as before.
+With `ums.dedup.mode=kafka` (`UMS_DEDUP_MODE=kafka`) the validated, normalised records of each file go
+to [`dedup-aggregation-svc`](../dedup-aggregation-svc/README.md) (`usage.normalized`); UMS enriches the
+records it passes (`usage.deduped`) and registers only the survivors (`usage.dedup.marks`, UMS-301),
+then filters, rates and distributes as before, in record order. `dedup.ser` / `pending.ser` are kept by
+the service. If it reports the file `FAILED` or does not answer within `ums.dedup.timeout` (120s), the
+file goes to `error/` with nothing written.
+
+```bash
+docker compose up -d --build kafka decoder-svc dedup-aggregation-svc
+UMS_DEDUP_MODE=kafka docker compose run --rm ums
 ```
 
 ## SFTP collection

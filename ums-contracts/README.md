@@ -19,7 +19,8 @@ To change a schema:
 ## Wire format
 
 Kafka value = Avro single-object encoding (`C3 01`, 8-byte CRC-64-AVRO fingerprint, binary body),
-`UmsWireCodec.USAGE_RAW / USAGE_REJECTED / USAGE_FILES`. Header `ums-schema: <topic>/v<N>`. Key
+`UmsWireCodec.USAGE_RAW / USAGE_REJECTED / USAGE_FILES` (decoder-svc), `USAGE_NORMALIZED / USAGE_DEDUPED /
+USAGE_DEDUP_MARKS / USAGE_DEDUP_FILES` (dedup-aggregation-svc). Header `ums-schema: <topic>/v<N>`. Key
 `<stream>/<file>` (`UmsTopics.key`). A reader can decode any released version of its topic.
 
 ## Hand-off

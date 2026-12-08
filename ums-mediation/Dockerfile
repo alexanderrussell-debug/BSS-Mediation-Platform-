@@ -17,6 +17,7 @@ COPY ums-core ./ums-core
 COPY ums-contracts ./ums-contracts
 COPY ums-archrules/pom.xml ./ums-archrules/
 COPY decoder-svc/pom.xml ./decoder-svc/
+COPY dedup-aggregation-svc/pom.xml ./dedup-aggregation-svc/
 COPY ums-mediation/pom.xml ./ums-mediation/
 COPY ums-mediation/src ./ums-mediation/src
 COPY ums-mediation/refdata ./ums-mediation/refdata

@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "NormalizedRecordEvent",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "Topic usage.normalized: one validated, normalised record of a file for the dedup + aggregate stage (dedup-aggregation-svc). All records of a file are written in one Kafka transaction. Key: <sourceStream>/<sourceFile>.",
+  "fields": [
+    {"name": "fileId", "type": "string", "doc": "id of this attempt to process the file; every dedup event of the attempt carries it"},
+    {"name": "recordIndex", "type": "int", "doc": "0-based position in the decoder output of the file; strictly increasing within a file"},
+    {"name": "recordCount", "type": "int", "doc": "records of this fileId on usage.normalized (validation rejects are not sent)"},
+    {"name": "record", "type": "com.meridiantel.bss.ums.avro.UsageRecordData"}
+  ]
+}

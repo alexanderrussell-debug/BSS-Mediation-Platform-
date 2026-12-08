@@ -2,6 +2,7 @@ package com.meridiantel.bss.ums.config;
 
 import java.io.File;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -15,6 +16,7 @@ import com.meridiantel.bss.ums.core.StreamConfig;
 import com.meridiantel.bss.ums.core.StreamConfigLoader;
 import com.meridiantel.bss.ums.decode.DecoderFactory;
 import com.meridiantel.bss.ums.decodesvc.KafkaDecoderFactory;
+import com.meridiantel.bss.ums.dedupsvc.KafkaDedupAggregation;
 import com.meridiantel.bss.ums.engine.MediationEngine;
 import com.meridiantel.bss.ums.engine.StreamProcessor;
 import com.meridiantel.bss.ums.process.DuplicateChecker;
@@ -97,6 +99,13 @@ public class UmsConfig {
         return a;
     }
 
+    /** ums.dedup.mode=kafka: dedup + aggregate in dedup-aggregation-svc (see README "dedup-aggregation-svc"). */
+    @Bean(destroyMethod = "close")
+    @ConditionalOnProperty(name = "ums.dedup.mode", havingValue = "kafka")
+    public KafkaDedupAggregation dedupService(UmsProperties p) {
+        return new KafkaDedupAggregation(p.dedup().kafka().bootstrapServers(), p.dedup().timeout());
+    }
+
     @Bean
     public RecordEnricher enricher(SubscriberCache subscriberCache, RatingZoneTable ratingZoneTable,
             RoamingPartnerTable roamingPartnerTable, UmsProperties p) {
@@ -132,7 +141,8 @@ public class UmsConfig {
     public StreamProcessor streamProcessor(UmsProperties p, CollectorFactory collectorFactory,
             DecoderFactory decoderFactory, RecordValidator validator, RecordNormalizer normalizer,
             DuplicateChecker duplicateChecker, PartialCdrAggregator aggregator, RecordEnricher enricher,
-            RecordFilter filter, FraudRule fraudRule, AuditLogger auditLogger) {
+            RecordFilter filter, FraudRule fraudRule, AuditLogger auditLogger,
+            ObjectProvider<KafkaDedupAggregation> dedupService) {
         StreamProcessor s = new StreamProcessor();
         s.setDataDir(p.dataDir());
         s.setArchiveEnabled(p.archive().enabled());
@@ -146,6 +156,7 @@ public class UmsConfig {
         s.setFilter(filter);
         s.setFraudRule(fraudRule);
         s.setAuditLogger(auditLogger);
+        s.setDedupService(dedupService.getIfAvailable());
         return s;
     }
 

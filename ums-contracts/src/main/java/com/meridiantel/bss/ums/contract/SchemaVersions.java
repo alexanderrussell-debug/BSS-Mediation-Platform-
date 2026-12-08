@@ -20,6 +20,11 @@ public final class SchemaVersions {
     public static final int USAGE_RAW_VERSION = 1;
     public static final int USAGE_REJECTED_VERSION = 1;
     public static final int USAGE_FILES_VERSION = 1;
+    /** Current version of the dedup-aggregation-svc topics. */
+    public static final int USAGE_NORMALIZED_VERSION = 1;
+    public static final int USAGE_DEDUPED_VERSION = 1;
+    public static final int USAGE_DEDUP_MARKS_VERSION = 1;
+    public static final int USAGE_DEDUP_FILES_VERSION = 1;
 
     private SchemaVersions() {
     }
@@ -29,6 +34,10 @@ public final class SchemaVersions {
             case UmsTopics.USAGE_RAW: return USAGE_RAW_VERSION;
             case UmsTopics.USAGE_REJECTED: return USAGE_REJECTED_VERSION;
             case UmsTopics.USAGE_FILES: return USAGE_FILES_VERSION;
+            case UmsTopics.USAGE_NORMALIZED: return USAGE_NORMALIZED_VERSION;
+            case UmsTopics.USAGE_DEDUPED: return USAGE_DEDUPED_VERSION;
+            case UmsTopics.USAGE_DEDUP_MARKS: return USAGE_DEDUP_MARKS_VERSION;
+            case UmsTopics.USAGE_DEDUP_FILES: return USAGE_DEDUP_FILES_VERSION;
             default: throw new IllegalArgumentException("unknown topic " + topic);
         }
     }

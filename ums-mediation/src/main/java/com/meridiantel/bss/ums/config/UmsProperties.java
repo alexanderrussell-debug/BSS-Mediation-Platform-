@@ -21,7 +21,8 @@ public record UmsProperties(
         @Valid @NotNull Ref ref,
         @Valid @NotNull Tariff tariff,
         @Valid @NotNull Filter filter,
-        @Valid Decode decode) {
+        @Valid Decode decode,
+        @Valid Dedup dedup) {
 
     public record Archive(boolean enabled) {
     }
@@ -47,5 +48,14 @@ public record UmsProperties(
     }
 
     public record Kafka(@NotBlank String bootstrapServers) {
+    }
+
+    public enum DedupMode { LOCAL, KAFKA }
+
+    /**
+     * @param mode    LOCAL: DuplicateChecker + PartialCdrAggregator in-process; KAFKA: dedup-aggregation-svc
+     * @param timeout how long to wait for each dedup-aggregation-svc answer
+     */
+    public record Dedup(@NotNull DedupMode mode, @NotNull java.time.Duration timeout, @Valid @NotNull Kafka kafka) {
     }
 }
