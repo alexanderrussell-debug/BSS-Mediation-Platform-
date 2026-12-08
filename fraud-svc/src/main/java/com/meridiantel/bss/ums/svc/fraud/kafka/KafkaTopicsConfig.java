@@ -15,7 +15,8 @@ public class KafkaTopicsConfig {
 
     @Bean
     public KafkaAdmin.NewTopics fraudTopics(FraudProperties p) {
-        return new KafkaAdmin.NewTopics(topic(UmsTopics.USAGE_FRAUD_CANDIDATES, p), topic(UmsTopics.USAGE_FRAUD, p));
+        return new KafkaAdmin.NewTopics(topic(UmsTopics.USAGE_FRAUD_CANDIDATES, p), topic(UmsTopics.USAGE_FRAUD, p),
+                topic(UmsTopics.USAGE_FRAUD_FILES, p));
     }
 
     private static NewTopic topic(String name, FraudProperties p) {

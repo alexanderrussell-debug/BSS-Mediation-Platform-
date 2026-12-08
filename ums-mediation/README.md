@@ -116,9 +116,10 @@ docker compose run --rm ums                       # gen-samples + run-once in ka
 `ums.fraud.mode=local` (default) screens records in-process with `FraudRule`, as before. With
 `ums.fraud.mode=kafka` (`UMS_FRAUD_MODE=kafka`) the records of a file that reach distribution are
 sent to [`fraud-svc`](../fraud-svc/README.md) on `usage.fraud.candidates` (one transaction per file)
-and UMS writes the FMS feed from the verdicts on `usage.fraud`, in record order
-(`ums.fraud.kafka.bootstrapServers`, `KAFKA_BOOTSTRAP_SERVERS`). If fraud-svc does not answer within
-`ums.fraud.timeout` (120s), the file goes to `error/`.
+and UMS writes the FMS feed from the verdicts on `usage.fraud`, in record order, once fraud-svc has
+ended the file with `SCREENED` on `usage.fraud.files` (`ums.fraud.kafka.bootstrapServers`,
+`KAFKA_BOOTSTRAP_SERVERS`). If fraud-svc ends the file with `FAILED`, the file goes to `error/` at
+once; if it does not answer within `ums.fraud.timeout` (120s), the file goes to `error/` then.
 
 ```bash
 docker compose up -d --build kafka decoder-svc fraud-svc

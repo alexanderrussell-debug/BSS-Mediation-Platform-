@@ -50,10 +50,10 @@ done
 if [ "${GM_FRAUD_MODE:-local}" = kafka ]; then
     [ "${GM_COMPOSE_BUILD:-1}" = 1 ] && compose build fraud-svc
     compose up -d fraud-svc
-    echo "=== waiting for fraud-svc to create usage.fraud.candidates / usage.fraud"
+    echo "=== waiting for fraud-svc to create usage.fraud.candidates / usage.fraud / usage.fraud.files"
     i=0
     until [ "$(compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list 2>/dev/null \
-              | grep -cxE 'usage\.fraud(\.candidates)?')" = 2 ]; do
+              | grep -cxE 'usage\.fraud(\.candidates|\.files)?')" = 3 ]; do
         i=$((i + 1))
         [ $i -le 60 ] || { echo "fraud-svc did not create its topics" >&2; compose logs fraud-svc >&2; exit 2; }
         sleep 2

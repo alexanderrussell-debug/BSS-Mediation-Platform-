@@ -26,7 +26,9 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.meridiantel.bss.ums.avro.FraudFileEvent;
 import com.meridiantel.bss.ums.avro.FraudVerdictEvent;
+import com.meridiantel.bss.ums.avro.ScreeningStatus;
 import com.meridiantel.bss.ums.contract.FraudCandidateMapper;
 import com.meridiantel.bss.ums.contract.UmsTopics;
 import com.meridiantel.bss.ums.contract.UmsWireCodec;
@@ -39,13 +41,14 @@ import com.meridiantel.bss.ums.process.FraudStage;
 /**
  * {@link FraudStage} backed by fraud-svc (ums.fraud.mode=kafka). The file's screened records are
  * sent to usage.fraud.candidates in one Kafka transaction when the file is complete; the verdicts
- * are read back from usage.fraud (read_committed) and the suspicious records' FMS lines are written
- * in candidate order, so the FMS feed and ct.fraud are those of the in-process stage.
+ * are read back from usage.fraud (read_committed) and, once fraud-svc has published the file's
+ * SCREENED event on usage.fraud.files, the suspicious records' FMS lines are written in candidate
+ * order, so the FMS feed and ct.fraud are those of the in-process stage.
  * <p>
- * As with KafkaDecoder, the consumer is positioned at the end of usage.fraud before sending, so it
- * sees exactly this screening's verdicts (no consumer group). A missing verdict within
- * ums.fraud.timeout is an IOException: the file goes to error/ (its other outputs are written, as
- * with any processing error).
+ * As with KafkaDecoder, the consumer is positioned at the end of usage.fraud / usage.fraud.files
+ * before sending, so it sees exactly this screening's events (no consumer group). A FAILED event,
+ * or no answer within ums.fraud.timeout, is an IOException: the file goes to error/ (its other
+ * outputs are written, as with any processing error).
  */
 public class KafkaFraudStage implements FraudStage, AutoCloseable {
 
@@ -101,7 +104,8 @@ public class KafkaFraudStage implements FraudStage, AutoCloseable {
             String screeningId = UUID.randomUUID().toString();
             FraudVerdictEvent[] verdicts = new FraudVerdictEvent[candidates.size()];
             try (KafkaConsumer<String, byte[]> consumer = newConsumer(stream)) {
-                List<TopicPartition> tps = partitions(consumer, UmsTopics.USAGE_FRAUD, deadline);
+                List<TopicPartition> tps = new ArrayList<>(partitions(consumer, UmsTopics.USAGE_FRAUD, deadline));
+                tps.addAll(partitions(consumer, UmsTopics.USAGE_FRAUD_FILES, deadline));
                 partitions(consumer, UmsTopics.USAGE_FRAUD_CANDIDATES, deadline);
                 consumer.assign(tps);
                 consumer.seekToEnd(tps);
@@ -111,13 +115,30 @@ public class KafkaFraudStage implements FraudStage, AutoCloseable {
                 log.info("{}: {} records of {} sent to fraud-svc ({})", stream, candidates.size(), fileName, screeningId);
 
                 int received = 0;
-                while (received < verdicts.length) {
+                boolean screened = false;
+                while (received < verdicts.length || !screened) {
                     long left = deadline - nowMs();
                     if (left <= 0) {
                         throw new IOException("fraud-svc did not screen " + fileName + " within " + timeout + " ("
-                                + received + " of " + verdicts.length + " verdicts, screening " + screeningId + ")");
+                                + received + " of " + verdicts.length + " verdicts" + (screened ? ", SCREENED" : "")
+                                + ", screening " + screeningId + ")");
                     }
                     for (ConsumerRecord<String, byte[]> r : consumer.poll(Duration.ofMillis(Math.min(left, 200)))) {
+                        if (UmsTopics.USAGE_FRAUD_FILES.equals(r.topic())) {
+                            FraudFileEvent e = UmsWireCodec.USAGE_FRAUD_FILES.decode(r.value());
+                            if (!screeningId.equals(e.getScreeningId())) {
+                                continue;
+                            }
+                            if (e.getStatus() == ScreeningStatus.FAILED) {
+                                throw new IOException("fraud-svc failed " + fileName + ": " + e.getError());
+                            }
+                            if (e.getFileRecordCount() != verdicts.length) {
+                                throw new IOException("inconsistent fraud-svc SCREENED event for " + fileName + ": "
+                                        + e.getFileRecordCount() + " records (expected " + verdicts.length + ")");
+                            }
+                            screened = true;
+                            continue;
+                        }
                         FraudVerdictEvent v = UmsWireCodec.USAGE_FRAUD.decode(r.value());
                         if (!screeningId.equals(v.getScreeningId())) {
                             continue;
@@ -150,6 +171,7 @@ public class KafkaFraudStage implements FraudStage, AutoCloseable {
             KafkaProducer<String, byte[]> p = producers.computeIfAbsent(stream, KafkaFraudStage.this::newProducer);
             String key = UmsTopics.key(stream, fileName);
             byte[] header = UmsWireCodec.USAGE_FRAUD_CANDIDATES.schemaHeader().getBytes(StandardCharsets.US_ASCII);
+            byte[] screening = screeningId.getBytes(StandardCharsets.UTF_8);
             try {
                 p.beginTransaction();
                 for (int i = 0; i < candidates.size(); i++) {
@@ -157,6 +179,7 @@ public class KafkaFraudStage implements FraudStage, AutoCloseable {
                             UmsWireCodec.USAGE_FRAUD_CANDIDATES.encode(
                                     FraudCandidateMapper.toAvro(screeningId, i, candidates.size(), candidates.get(i))));
                     r.headers().add(UmsTopics.HEADER_SCHEMA, header);
+                    r.headers().add(UmsTopics.HEADER_SCREENING_ID, screening);
                     p.send(r);
                 }
                 p.commitTransaction();

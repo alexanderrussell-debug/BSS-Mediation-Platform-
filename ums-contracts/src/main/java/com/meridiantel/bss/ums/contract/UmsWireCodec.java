@@ -14,6 +14,7 @@ import org.apache.avro.specific.SpecificRecord;
 
 import com.meridiantel.bss.ums.avro.DecodedFileEvent;
 import com.meridiantel.bss.ums.avro.FraudCandidateEvent;
+import com.meridiantel.bss.ums.avro.FraudFileEvent;
 import com.meridiantel.bss.ums.avro.FraudVerdictEvent;
 import com.meridiantel.bss.ums.avro.UsageRawEvent;
 import com.meridiantel.bss.ums.avro.UsageRejectedEvent;
@@ -36,6 +37,8 @@ public final class UmsWireCodec<T extends SpecificRecord> {
             new UmsWireCodec<>(UmsTopics.USAGE_FRAUD_CANDIDATES, FraudCandidateEvent.getClassSchema());
     public static final UmsWireCodec<FraudVerdictEvent> USAGE_FRAUD =
             new UmsWireCodec<>(UmsTopics.USAGE_FRAUD, FraudVerdictEvent.getClassSchema());
+    public static final UmsWireCodec<FraudFileEvent> USAGE_FRAUD_FILES =
+            new UmsWireCodec<>(UmsTopics.USAGE_FRAUD_FILES, FraudFileEvent.getClassSchema());
 
     private final String topic;
     private final BinaryMessageEncoder<T> encoder;

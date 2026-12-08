@@ -47,7 +47,9 @@ import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import com.meridiantel.bss.ums.avro.FraudFileEvent;
 import com.meridiantel.bss.ums.avro.FraudVerdictEvent;
+import com.meridiantel.bss.ums.avro.ScreeningStatus;
 import com.meridiantel.bss.ums.contract.FraudCandidateMapper;
 import com.meridiantel.bss.ums.contract.SchemaVersions;
 import com.meridiantel.bss.ums.contract.UmsTopics;
@@ -61,8 +63,9 @@ import com.meridiantel.bss.ums.process.FraudRule;
  * that reached the fraud stage in the golden-master run: every DWH feed line (UMS writes each
  * screened record to the DWH feed right after the fraud check, in the same order). Published like
  * UMS does with ums.fraud.mode=kafka (one transaction per file), they must come back on usage.fraud
- * with exactly the in-process FraudRule verdicts, and the FMS lines of each file must be the
- * golden FMS_* feed of that file.
+ * with exactly the in-process FraudRule verdicts, the FMS lines of each file must be the golden
+ * FMS_* feed of that file, and each file must end with a SCREENED event on usage.fraud.files. A
+ * candidate that cannot be decoded must fail its file at once (FAILED, same transaction).
  */
 @SpringBootTest
 @EmbeddedKafka(partitions = 3, brokerProperties = {
@@ -91,7 +94,7 @@ public class FraudServiceContractTest {
         p.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, "false");
         consumer = new KafkaConsumer<>(p, new StringDeserializer(), new ByteArrayDeserializer());
         List<TopicPartition> tps = new ArrayList<>();
-        for (String t : List.of(UmsTopics.USAGE_FRAUD_CANDIDATES, UmsTopics.USAGE_FRAUD)) {
+        for (String t : List.of(UmsTopics.USAGE_FRAUD_CANDIDATES, UmsTopics.USAGE_FRAUD, UmsTopics.USAGE_FRAUD_FILES)) {
             List<PartitionInfo> parts = null;
             long deadline = System.currentTimeMillis() + 30000;
             while ((parts == null || parts.isEmpty()) && System.currentTimeMillis() < deadline) {
@@ -99,7 +102,7 @@ public class FraudServiceContractTest {
             }
             assertNotNull(parts, t + " not created by fraud-svc");
             assertEquals(3, parts.size(), t + " partitions");
-            if (t.equals(UmsTopics.USAGE_FRAUD)) {
+            if (!t.equals(UmsTopics.USAGE_FRAUD_CANDIDATES)) {
                 for (PartitionInfo pi : parts) {
                     tps.add(new TopicPartition(t, pi.partition()));
                 }
@@ -140,7 +143,7 @@ public class FraudServiceContractTest {
         }
         assertEquals(5, screenings.size(), "golden DWH files");
 
-        Map<String, TreeMap<Integer, FraudVerdictEvent>> got = receive(candidates);
+        Map<String, TreeMap<Integer, FraudVerdictEvent>> got = receive(candidates, screenings.size());
         FraudRule inProcess = new FraudRule();
         int suspicious = 0;
         for (Map.Entry<String, List<UsageRecord>> e : screenings.entrySet()) {
@@ -165,6 +168,12 @@ public class FraudServiceContractTest {
                     assertNull(v.getFmsRecord());
                 }
             }
+            FraudFileEvent end = files.get(e.getKey());
+            assertNotNull(end, "no usage.fraud.files event for " + fmsOf.get(e.getKey()));
+            assertEquals(ScreeningStatus.SCREENED, end.getStatus());
+            assertNull(end.getError());
+            assertEquals(records.size(), end.getFileRecordCount());
+            assertEquals(records.get(0).getSourceFile(), end.getSourceFile());
             File golden = fmsOf.get(e.getKey());
             List<String> expected = golden.isFile() ? Files.readAllLines(golden.toPath(), StandardCharsets.ISO_8859_1) : List.of();
             assertEquals(expected, fms, golden.getName());
@@ -175,48 +184,82 @@ public class FraudServiceContractTest {
     }
 
     @Test
-    public void undecodableCandidateIsSkippedAndTheNextFileIsStillScreened() throws Exception {
-        producer.beginTransaction();
-        producer.send(new ProducerRecord<>(UmsTopics.USAGE_FRAUD_CANDIDATES, "X/bad", new byte[] {1, 2, 3}));
-        producer.commitTransaction();
-        UsageRecord u = new UsageRecord();
-        u.setSourceStream("MSC_SG");
-        u.setSourceFile("after-bad.ber");
-        u.setRecordType("VMO");
-        u.setZone("INTL_ROW");
-        u.setDurationSec(601);
-        u.setStartTime(new java.util.Date(0));
-        String id = UUID.randomUUID().toString();
-        publish(id, List.of(u));
-        Map<String, TreeMap<Integer, FraudVerdictEvent>> got = receive(1);
-        FraudVerdictEvent v = got.get(id).get(0);
+    public void undecodableCandidateFailsItsFileInTheSameTransaction() throws Exception {
+        List<UsageRecord> bad = List.of(record("bad.ber", 601), record("bad.ber", 602), record("bad.ber", 603));
+        String badId = UUID.randomUUID().toString();
+        publish(badId, bad, 1);
+        String goodId = UUID.randomUUID().toString();
+        UsageRecord u = record("after-bad.ber", 601);
+        publish(goodId, List.of(u), -1);
+
+        // the bad file: the verdict before the undecodable candidate, then FAILED, nothing after it
+        Map<String, TreeMap<Integer, FraudVerdictEvent>> got = receive(2, 2);
+        assertEquals(List.of(0), new ArrayList<>(got.get(badId).keySet()), "bad.ber verdicts");
+        FraudFileEvent failed = files.get(badId);
+        assertEquals(ScreeningStatus.FAILED, failed.getStatus());
+        assertEquals("MSC_SG", failed.getSourceStream());
+        assertEquals("bad.ber", failed.getSourceFile());
+        assertTrue(failed.getError().startsWith("candidate usage.fraud.candidates-"), failed.getError());
+        assertTrue(failed.getError().contains("cannot be decoded"), failed.getError());
+
+        // the next file is still screened
+        FraudVerdictEvent v = got.get(goodId).get(0);
         assertTrue(v.getSuspicious());
         assertEquals(FmsFeedRecord.format(u), v.getFmsRecord());
+        assertEquals(ScreeningStatus.SCREENED, files.get(goodId).getStatus());
+        assertCommitted(UmsTopics.USAGE_FRAUD_CANDIDATES);
     }
 
-    /** As UMS does it: one transaction per file, key stream/file, schema header. */
+    private static UsageRecord record(String file, long durationSec) {
+        UsageRecord u = new UsageRecord();
+        u.setSourceStream("MSC_SG");
+        u.setSourceFile(file);
+        u.setRecordType("VMO");
+        u.setZone("INTL_ROW");
+        u.setDurationSec(durationSec);
+        u.setStartTime(new java.util.Date(0));
+        return u;
+    }
+
     private void publish(String screeningId, List<UsageRecord> records) {
+        publish(screeningId, records, -1);
+    }
+
+    /** As UMS does it: one transaction per file, key stream/file, schema and screening id headers. */
+    private void publish(String screeningId, List<UsageRecord> records, int undecodable) {
         producer.beginTransaction();
         for (int i = 0; i < records.size(); i++) {
             UsageRecord u = records.get(i);
             ProducerRecord<String, byte[]> r = new ProducerRecord<>(UmsTopics.USAGE_FRAUD_CANDIDATES,
                     UmsTopics.key(u.getSourceStream(), u.getSourceFile()),
-                    UmsWireCodec.USAGE_FRAUD_CANDIDATES.encode(FraudCandidateMapper.toAvro(screeningId, i, records.size(), u)));
+                    i == undecodable ? new byte[] {1, 2, 3}
+                            : UmsWireCodec.USAGE_FRAUD_CANDIDATES.encode(FraudCandidateMapper.toAvro(screeningId, i, records.size(), u)));
             r.headers().add(UmsTopics.HEADER_SCHEMA, UmsWireCodec.USAGE_FRAUD_CANDIDATES.schemaHeader().getBytes(StandardCharsets.US_ASCII));
+            r.headers().add(UmsTopics.HEADER_SCREENING_ID, screeningId.getBytes(StandardCharsets.UTF_8));
             producer.send(r);
         }
         producer.commitTransaction();
     }
 
-    private Map<String, TreeMap<Integer, FraudVerdictEvent>> receive(int verdicts) {
+    /** usage.fraud.files events of the last receive, by screeningId */
+    private final Map<String, FraudFileEvent> files = new HashMap<>();
+
+    private Map<String, TreeMap<Integer, FraudVerdictEvent>> receive(int verdicts, int fileEvents) {
         Map<String, TreeMap<Integer, FraudVerdictEvent>> got = new HashMap<>();
+        files.clear();
         int n = 0;
         long deadline = System.currentTimeMillis() + 60000;
-        while (n < verdicts && System.currentTimeMillis() < deadline) {
+        while ((n < verdicts || files.size() < fileEvents) && System.currentTimeMillis() < deadline) {
             for (ConsumerRecord<String, byte[]> r : consumer.poll(Duration.ofMillis(200))) {
                 Header h = r.headers().lastHeader(UmsTopics.HEADER_SCHEMA);
                 assertNotNull(h, "schema header");
-                assertEquals(SchemaVersions.header(UmsTopics.USAGE_FRAUD), new String(h.value(), StandardCharsets.US_ASCII));
+                assertEquals(SchemaVersions.header(r.topic()), new String(h.value(), StandardCharsets.US_ASCII));
+                if (r.topic().equals(UmsTopics.USAGE_FRAUD_FILES)) {
+                    FraudFileEvent e = UmsWireCodec.USAGE_FRAUD_FILES.decode(r.value());
+                    assertEquals(UmsTopics.key(e.getSourceStream(), e.getSourceFile()), r.key(), "key");
+                    assertNull(files.put(e.getScreeningId(), e), "duplicate file event " + e);
+                    continue;
+                }
                 FraudVerdictEvent v = UmsWireCodec.USAGE_FRAUD.decode(r.value());
                 assertEquals(UmsTopics.key(v.getSourceStream(), v.getSourceFile()), r.key(), "key");
                 assertNull(got.computeIfAbsent(v.getScreeningId(), k -> new TreeMap<>()).put(v.getRecordIndex(), v),
@@ -225,8 +268,9 @@ public class FraudServiceContractTest {
             }
         }
         assertEquals(verdicts, n, "verdicts within 60s");
+        assertEquals(fileEvents, files.size(), "usage.fraud.files events within 60s");
         for (int i = 0; i < 3; i++) {
-            assertTrue(consumer.poll(Duration.ofMillis(100)).isEmpty(), "unexpected verdict after the last one");
+            assertTrue(consumer.poll(Duration.ofMillis(100)).isEmpty(), "unexpected event after the last one");
         }
         return got;
     }

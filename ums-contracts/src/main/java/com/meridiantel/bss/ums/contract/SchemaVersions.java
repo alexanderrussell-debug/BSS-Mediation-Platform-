@@ -20,9 +20,10 @@ public final class SchemaVersions {
     public static final int USAGE_RAW_VERSION = 1;
     public static final int USAGE_REJECTED_VERSION = 1;
     public static final int USAGE_FILES_VERSION = 1;
-    /** Current version of the two fraud-svc topics. */
+    /** Current version of the three fraud-svc topics. */
     public static final int USAGE_FRAUD_CANDIDATES_VERSION = 1;
     public static final int USAGE_FRAUD_VERSION = 1;
+    public static final int USAGE_FRAUD_FILES_VERSION = 1;
 
     private SchemaVersions() {
     }
@@ -34,6 +35,7 @@ public final class SchemaVersions {
             case UmsTopics.USAGE_FILES: return USAGE_FILES_VERSION;
             case UmsTopics.USAGE_FRAUD_CANDIDATES: return USAGE_FRAUD_CANDIDATES_VERSION;
             case UmsTopics.USAGE_FRAUD: return USAGE_FRAUD_VERSION;
+            case UmsTopics.USAGE_FRAUD_FILES: return USAGE_FRAUD_FILES_VERSION;
             default: throw new IllegalArgumentException("unknown topic " + topic);
         }
     }

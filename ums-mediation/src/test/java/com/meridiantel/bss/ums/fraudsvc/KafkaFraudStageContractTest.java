@@ -40,7 +40,9 @@ import org.springframework.kafka.test.EmbeddedKafkaKraftBroker;
 import com.meridiantel.bss.ums.TestDirs;
 import com.meridiantel.bss.ums.audit.AuditLogger;
 import com.meridiantel.bss.ums.avro.FraudCandidateEvent;
+import com.meridiantel.bss.ums.avro.FraudFileEvent;
 import com.meridiantel.bss.ums.avro.FraudVerdictEvent;
+import com.meridiantel.bss.ums.avro.ScreeningStatus;
 import com.meridiantel.bss.ums.collect.CollectorFactory;
 import com.meridiantel.bss.ums.contract.FraudCandidateMapper;
 import com.meridiantel.bss.ums.contract.UmsTopics;
@@ -68,10 +70,11 @@ import com.meridiantel.bss.ums.tools.SampleCdrGenerator;
 /**
  * Consumer-side contract of ums.fraud.mode=kafka. A stub fraud-svc built only from the
  * ums-contracts API (Avro events, read_committed, verdicts in a transaction - published in reverse
- * order to check that UMS restores candidate order) screens the candidates. The golden-master
+ * order to check that UMS restores candidate order, SCREENED on usage.fraud.files after the last
+ * one) screens the candidates. The golden-master
  * input (SampleCdrGenerator, generated for today's clock: the validator rejects records older than
  * 90 days) run through StreamProcessor with KafkaFraudStage must give the same FMS feeds, control
- * totals and DWH feeds as with the in-process stage. fraud-svc's FraudServiceContractTest checks the
+ * totals and DWH feeds as with the in-process stage; a FAILED event must fail the file at once. fraud-svc's FraudServiceContractTest checks the
  * producer side against the golden FMS feeds.
  */
 public class KafkaFraudStageContractTest {
@@ -89,6 +92,8 @@ public class KafkaFraudStageContractTest {
     static final AtomicBoolean running = new AtomicBoolean(true);
     /** when set, the stub drops candidates (fraud-svc down) */
     static volatile boolean stubPaused;
+    /** when set, the stub cannot decode candidates: FAILED, as fraud-svc does */
+    static volatile boolean stubFailing;
 
     private final List<File> dirs = new ArrayList<>();
 
@@ -100,7 +105,8 @@ public class KafkaFraudStageContractTest {
         broker.afterPropertiesSet();
         try (AdminClient admin = AdminClient.create(Map.of("bootstrap.servers", broker.getBrokersAsString()))) {
             admin.createTopics(List.of(new NewTopic(UmsTopics.USAGE_FRAUD_CANDIDATES, 3, (short) 1),
-                    new NewTopic(UmsTopics.USAGE_FRAUD, 3, (short) 1))).all().get();
+                    new NewTopic(UmsTopics.USAGE_FRAUD, 3, (short) 1),
+                    new NewTopic(UmsTopics.USAGE_FRAUD_FILES, 3, (short) 1))).all().get();
         }
         samples = Files.createTempDirectory("ums-fraud-samples").toFile();
         new SampleCdrGenerator(samples.getPath()).generateAll();
@@ -120,6 +126,7 @@ public class KafkaFraudStageContractTest {
     @AfterEach
     public void cleanUp() {
         stubPaused = false;
+        stubFailing = false;
         dirs.forEach(TestDirs::delete);
     }
 
@@ -160,6 +167,24 @@ public class KafkaFraudStageContractTest {
             File f = copy(in, new File(dataDir, "input/MSC_SG"));
             ControlTotals ct = p.processFile(cfg(STREAMS[0]), f);
             assertTrue(ct.status.startsWith("ERROR: fraud-svc did not screen " + f.getName() + " within PT3S"), ct.status);
+            assertEquals(0, ct.fraud);
+            assertTrue(new File(dataDir, "error/MSC_SG/" + f.getName()).isFile(), "file moved to error/");
+        }
+    }
+
+    @Test
+    public void failedScreeningFailsTheFileWithoutWaitingForTheTimeout() throws Exception {
+        stubFailing = true;
+        try (KafkaFraudStage stage = new KafkaFraudStage(broker.getBrokersAsString(), Duration.ofSeconds(120))) {
+            File dataDir = newDir();
+            StreamProcessor p = processor(dataDir, stage);
+            File in = new File(samples, "input/MSC_SG").listFiles()[0];
+            File f = copy(in, new File(dataDir, "input/MSC_SG"));
+            long t0 = System.nanoTime();
+            ControlTotals ct = p.processFile(cfg(STREAMS[0]), f);
+            long ms = Duration.ofNanos(System.nanoTime() - t0).toMillis();
+            assertEquals("ERROR: fraud-svc failed " + f.getName() + ": candidate cannot be decoded", ct.status);
+            assertTrue(ms < 30000, "failed after " + ms + " ms, not at once (timeout 120s)");
             assertEquals(0, ct.fraud);
             assertTrue(new File(dataDir, "error/MSC_SG/" + f.getName()).isFile(), "file moved to error/");
         }
@@ -264,7 +289,10 @@ public class KafkaFraudStageContractTest {
         return p;
     }
 
-    /** fraud-svc as specified by ums-contracts: FraudRule + FmsFeedRecord, one verdict per candidate. */
+    /**
+     * fraud-svc as specified by ums-contracts: FraudRule + FmsFeedRecord, one verdict per candidate,
+     * SCREENED after the last one; when failing, FAILED for the screening named by the header.
+     */
     private static void stubFraudSvc() {
         Properties cp = new Properties();
         cp.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, broker.getBrokersAsString());
@@ -285,8 +313,20 @@ public class KafkaFraudStageContractTest {
             producer.initTransactions();
             while (running.get()) {
                 List<ProducerRecord<String, byte[]>> out = new ArrayList<>();
+                java.util.Set<String> failed = new java.util.HashSet<>();
                 for (ConsumerRecord<String, byte[]> r : consumer.poll(Duration.ofMillis(100))) {
                     if (stubPaused) continue;
+                    if (stubFailing) {
+                        String id = new String(r.headers().lastHeader(UmsTopics.HEADER_SCREENING_ID).value(), StandardCharsets.UTF_8);
+                        String[] k = r.key().split("/", 2);
+                        if (failed.add(id)) {
+                            out.add(new ProducerRecord<>(UmsTopics.USAGE_FRAUD_FILES, r.key(), UmsWireCodec.USAGE_FRAUD_FILES.encode(
+                                    FraudFileEvent.newBuilder().setScreeningId(id).setSourceStream(k[0]).setSourceFile(k[1])
+                                            .setStatus(ScreeningStatus.FAILED).setError("candidate cannot be decoded")
+                                            .setFileRecordCount(0).build())));
+                        }
+                        continue;
+                    }
                     FraudCandidateEvent c = UmsWireCodec.USAGE_FRAUD_CANDIDATES.decode(r.value());
                     UsageRecord u = FraudCandidateMapper.fromAvro(c);
                     boolean suspicious = rule.isSuspicious(u);
@@ -295,6 +335,12 @@ public class KafkaFraudStageContractTest {
                             .setSourceStream(u.getSourceStream()).setSourceFile(u.getSourceFile())
                             .setSuspicious(suspicious).setFmsRecord(suspicious ? FmsFeedRecord.format(u) : null).build();
                     out.add(0, new ProducerRecord<>(UmsTopics.USAGE_FRAUD, r.key(), UmsWireCodec.USAGE_FRAUD.encode(v)));
+                    if (c.getRecordIndex() == c.getFileRecordCount() - 1) {
+                        out.add(0, new ProducerRecord<>(UmsTopics.USAGE_FRAUD_FILES, r.key(), UmsWireCodec.USAGE_FRAUD_FILES.encode(
+                                FraudFileEvent.newBuilder().setScreeningId(c.getScreeningId()).setSourceStream(u.getSourceStream())
+                                        .setSourceFile(u.getSourceFile()).setStatus(ScreeningStatus.SCREENED)
+                                        .setFileRecordCount(c.getFileRecordCount()).build())));
+                    }
                 }
                 if (!out.isEmpty()) {
                     producer.beginTransaction();

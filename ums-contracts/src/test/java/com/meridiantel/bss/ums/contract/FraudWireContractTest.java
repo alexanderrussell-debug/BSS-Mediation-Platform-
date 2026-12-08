@@ -12,7 +12,9 @@ import java.io.UncheckedIOException;
 import org.junit.jupiter.api.Test;
 
 import com.meridiantel.bss.ums.avro.FraudCandidateEvent;
+import com.meridiantel.bss.ums.avro.FraudFileEvent;
 import com.meridiantel.bss.ums.avro.FraudVerdictEvent;
+import com.meridiantel.bss.ums.avro.ScreeningStatus;
 import com.meridiantel.bss.ums.core.UsageRecord;
 
 /**
@@ -42,6 +44,12 @@ public class FraudWireContractTest {
                 .setSourceStream("MSC_ID").setSourceFile("CDR_MSC_MKS01_20250614_0001.ber").setSuspicious(true)
                 .setFmsRecord("6281100000003;ACC0000003;VMO;081200000003;20250614042320;185;2516582400;INTL_ROW;Telkomsel")
                 .build();
+    }
+
+    static FraudFileEvent sampleFailedFile() {
+        return FraudFileEvent.newBuilder().setScreeningId("s-1").setSourceStream("MSC_ID")
+                .setSourceFile("CDR_MSC_MKS01_20250614_0001.ber").setStatus(ScreeningStatus.FAILED)
+                .setError("candidate 2 of 5 cannot be decoded: unknown schema fingerprint").setFileRecordCount(5).build();
     }
 
     @Test
@@ -90,6 +98,18 @@ public class FraudWireContractTest {
         assertEquals("usage.fraud/v1", UmsWireCodec.USAGE_FRAUD.schemaHeader());
         FraudVerdictEvent clean = FraudVerdictEvent.newBuilder(sampleVerdict()).setSuspicious(false).setFmsRecord(null).build();
         assertEquals(clean, UmsWireCodec.USAGE_FRAUD.decode(UmsWireCodec.USAGE_FRAUD.encode(clean)));
+    }
+
+    @Test
+    public void fileEventV1BytesAreStable() throws Exception {
+        byte[] v1 = resource("/wire/usage.fraud.files-v1.bin");
+        assertArrayEquals(v1, UmsWireCodec.USAGE_FRAUD_FILES.encode(sampleFailedFile()), "encoding of usage.fraud.files changed");
+        assertEquals(sampleFailedFile(), UmsWireCodec.USAGE_FRAUD_FILES.decode(v1));
+        assertEquals("usage.fraud.files/v1", UmsWireCodec.USAGE_FRAUD_FILES.schemaHeader());
+        FraudFileEvent screened = FraudFileEvent.newBuilder(sampleFailedFile()).setStatus(ScreeningStatus.SCREENED)
+                .setError(null).build();
+        assertEquals(screened, UmsWireCodec.USAGE_FRAUD_FILES.decode(UmsWireCodec.USAGE_FRAUD_FILES.encode(screened)));
+        assertThrows(UncheckedIOException.class, () -> UmsWireCodec.USAGE_FRAUD.decode(v1));
     }
 
     @Test
