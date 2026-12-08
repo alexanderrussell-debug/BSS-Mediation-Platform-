@@ -1,5 +1,7 @@
 package com.meridiantel.bss.ums.config;
 
+import java.io.File;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -12,6 +14,7 @@ import com.meridiantel.bss.ums.collect.CollectorFactory;
 import com.meridiantel.bss.ums.core.StreamConfig;
 import com.meridiantel.bss.ums.core.StreamConfigLoader;
 import com.meridiantel.bss.ums.decode.DecoderFactory;
+import com.meridiantel.bss.ums.decodesvc.KafkaDecoderFactory;
 import com.meridiantel.bss.ums.engine.MediationEngine;
 import com.meridiantel.bss.ums.engine.StreamProcessor;
 import com.meridiantel.bss.ums.process.DuplicateChecker;
@@ -60,9 +63,14 @@ public class UmsConfig {
         return new CollectorFactory();
     }
 
+    /** ums.decode.mode=local (default): in-process decoders; kafka: decoder-svc (see README "decoder-svc"). */
     @Bean
-    public DecoderFactory decoderFactory() {
-        return new DecoderFactory();
+    public DecoderFactory decoderFactory(UmsProperties p) {
+        UmsProperties.Decode d = p.decode();
+        if (d == null || d.mode() == UmsProperties.DecodeMode.LOCAL) {
+            return new DecoderFactory();
+        }
+        return new KafkaDecoderFactory(d.kafka().bootstrapServers(), new File(d.inbox()), d.timeout());
     }
 
     @Bean

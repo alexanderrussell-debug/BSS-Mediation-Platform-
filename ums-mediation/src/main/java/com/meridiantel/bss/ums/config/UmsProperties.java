@@ -20,7 +20,8 @@ public record UmsProperties(
         @Valid @NotNull Archive archive,
         @Valid @NotNull Ref ref,
         @Valid @NotNull Tariff tariff,
-        @Valid @NotNull Filter filter) {
+        @Valid @NotNull Filter filter,
+        @Valid Decode decode) {
 
     public record Archive(boolean enabled) {
     }
@@ -32,5 +33,19 @@ public record UmsProperties(
     }
 
     public record Filter(String testMsisdns) {
+    }
+
+    public enum DecodeMode { LOCAL, KAFKA }
+
+    /**
+     * @param mode    LOCAL: decode in-process; KAFKA: hand files to decoder-svc, read usage.raw/rejected/files
+     * @param inbox   decoder-svc hand-off directory (shared with decoder-svc)
+     * @param timeout how long to wait for decoder-svc per file
+     */
+    public record Decode(@NotNull DecodeMode mode, @NotBlank String inbox, @NotNull java.time.Duration timeout,
+            @Valid @NotNull Kafka kafka) {
+    }
+
+    public record Kafka(@NotBlank String bootstrapServers) {
     }
 }

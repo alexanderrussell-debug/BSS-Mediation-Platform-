@@ -1,7 +1,7 @@
 # Golden-master image (Java 21 / Spring Boot build): same build as ../Dockerfile, plus libfaketime so the sample
 # generator's "yesterday" (SampleCdrGenerator uses Calendar.getInstance()) and every run timestamp
-# are pinned. Build context is ums-mediation/:
-#   docker build -f golden-master/Dockerfile.golden -t ums-golden .
+# are pinned. Build context is the repository root:
+#   docker build -f ums-mediation/golden-master/Dockerfile.golden -t ums-golden .
 #
 # The goldens in golden/ were captured with UMS 5.2.1 on JRE 8 (git history of this file); this
 # image runs the current code under the same clock so compare.sh can diff it against them.
@@ -14,16 +14,22 @@ ARG MAVEN_MIRROR=
 RUN if [ -n "$MAVEN_MIRROR" ]; then mkdir -p /root/.m2 && printf '<settings><mirrors><mirror><id>m</id><mirrorOf>central</mirrorOf><url>%s</url></mirror></mirrors></settings>\n' "$MAVEN_MIRROR" > /root/.m2/settings.xml; fi
 WORKDIR /src
 COPY pom.xml .
-COPY src ./src
-COPY refdata ./refdata
-COPY golden-master/*.java ./golden-master/
-# main build: all tests, including the known-defect regression tests
-RUN mvn -B -q package
+COPY ums-core ./ums-core
+COPY ums-contracts ./ums-contracts
+COPY ums-archrules/pom.xml ./ums-archrules/
+COPY decoder-svc/pom.xml ./decoder-svc/
+COPY ums-mediation/pom.xml ./ums-mediation/
+COPY ums-mediation/src ./ums-mediation/src
+COPY ums-mediation/refdata ./ums-mediation/refdata
+COPY ums-mediation/golden-master/*.java ./ums-mediation/golden-master/
+COPY ums-mediation/golden-master/golden/input ./ums-mediation/golden-master/golden/input
+# main build: ums-mediation and the modules it uses, default test set
+RUN mvn -B -q -pl ums-mediation -am install
 
 # docker build --target regression ... runs ONLY the known-defect regression tests
 # (UMS-301 / UMS-433 / RA-2024-031 / RA-2025-007).
 FROM build AS regression
-RUN mvn -B -Pregression-tests test
+RUN mvn -B -f ums-mediation -Pregression-tests test
 
 FROM ${RUNTIME_IMAGE}
 RUN apt-get update \
@@ -31,12 +37,12 @@ RUN apt-get update \
  && ln -s "$(dpkg -L libfaketime | grep '/libfaketime\.so\.1$' | head -1)" /usr/local/lib/libfaketime.so.1 \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt/ums
-COPY --from=build /src/target/ums-mediation-5.2.1.jar lib/
-COPY --from=build /src/target/test-classes/GoldenDiff*.class golden-master/classes/
-COPY refdata ./refdata
-COPY bin ./bin
+COPY --from=build /src/ums-mediation/target/ums-mediation-5.2.1.jar lib/
+COPY --from=build /src/ums-mediation/target/test-classes/GoldenDiff*.class golden-master/classes/
+COPY ums-mediation/refdata ./refdata
+COPY ums-mediation/bin ./bin
 RUN chmod +x bin/ums.sh
-COPY golden-master/container-run.sh golden-master/
+COPY ums-mediation/golden-master/container-run.sh golden-master/
 # JAVA_HOME of the runtime image
 RUN ln -s "$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")" /opt/jre && mkdir -p data/input
 ENV JAVA_HOME=/opt/jre \

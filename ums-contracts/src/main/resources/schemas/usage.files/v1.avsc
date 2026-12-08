@@ -1,0 +1,48 @@
+{
+  "type" : "record",
+  "name" : "DecodedFileEvent",
+  "namespace" : "com.meridiantel.bss.ums.avro",
+  "doc" : "Topic usage.files: end of a decoded file, written in the same Kafka transaction as its usage.raw / usage.rejected records. Key: <sourceStream>/<sourceFile>.",
+  "fields" : [ {
+    "name" : "handoffId",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    }
+  }, {
+    "name" : "sourceStream",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    }
+  }, {
+    "name" : "sourceFile",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    }
+  }, {
+    "name" : "status",
+    "type" : {
+      "type" : "enum",
+      "name" : "DecodeStatus",
+      "symbols" : [ "DECODED", "FAILED" ]
+    }
+  }, {
+    "name" : "error",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "FAILED only: why the whole file could not be read",
+    "default" : null
+  }, {
+    "name" : "recordCount",
+    "type" : "int",
+    "doc" : "records published to usage.raw"
+  }, {
+    "name" : "rejectedCount",
+    "type" : "int",
+    "doc" : "records published to usage.rejected"
+  } ]
+}

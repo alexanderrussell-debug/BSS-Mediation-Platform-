@@ -1,0 +1,78 @@
+# UMS with the decode stage running as decoder-svc (dev / demo / golden-master e2e).
+#
+#   docker compose up -d --build kafka decoder-svc   # broker + decoder-svc (creates the topics)
+#   docker compose run --rm ums                      # gen-samples + run-once, ums.decode.mode=kafka
+#   docker compose down -v
+#
+# Kafka is reachable from the host at localhost:29092. Base images / Maven mirror can be
+# overridden (e.g. KAFKA_IMAGE=mirror.gcr.io/apache/kafka:3.9.1, BUILD_IMAGE=mirror.gcr.io/library/maven:3.9-eclipse-temurin-21,
+# RUNTIME_IMAGE=mirror.gcr.io/library/eclipse-temurin:21-jre, MAVEN_MIRROR=https://...).
+name: ums
+
+x-build-args: &build-args
+  BUILD_IMAGE: ${BUILD_IMAGE:-maven:3.9-eclipse-temurin-21}
+  RUNTIME_IMAGE: ${RUNTIME_IMAGE:-eclipse-temurin:21-jre}
+  MAVEN_MIRROR: ${MAVEN_MIRROR:-}
+
+services:
+  kafka:
+    image: ${KAFKA_IMAGE:-apache/kafka:3.9.1}
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # topics are created by decoder-svc with the configured partitions
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    ports:
+      - "29092:29092"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 15s
+      retries: 30
+
+  decoder-svc:
+    build:
+      context: .
+      dockerfile: decoder-svc/Dockerfile
+      args: *build-args
+    image: decoder-svc:5.2.1
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      DECODER_INBOX: /var/ums/decoder-inbox
+    volumes:
+      - decoder-inbox:/var/ums/decoder-inbox
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # one batch cycle (bin/ums.sh gen-samples && run-once) with the decode stage in decoder-svc
+  ums:
+    profiles: ["batch"]
+    build:
+      context: .
+      dockerfile: ums-mediation/Dockerfile
+      args: *build-args
+    image: ums:5.2.1
+    environment:
+      UMS_DECODE_MODE: kafka
+      UMS_DECODE_INBOX: /var/ums/decoder-inbox
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    volumes:
+      - decoder-inbox:/var/ums/decoder-inbox
+    depends_on:
+      decoder-svc:
+        condition: service_started
+
+volumes:
+  decoder-inbox:

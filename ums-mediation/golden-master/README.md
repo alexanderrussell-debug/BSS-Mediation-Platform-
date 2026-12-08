@@ -11,7 +11,9 @@ golden-master/
   container-run.sh        in-container driver: gen-samples / run-once under the frozen clock
   capture.sh              build image, capture, write golden/ (+ optional --verify N)
   compare.sh              run an implementation under test on golden/input and GoldenDiff it
-  runners/legacy-docker.sh  runner for the ums-golden image (the current code)
+  runners/legacy-docker.sh  runner for the ums-golden image (the current code, decode in-process)
+  runners/kafka-compose.sh  same image with ums.decode.mode=kafka against Kafka + decoder-svc
+                          (../docker-compose.yml)
   GoldenDiff.java         field-by-field comparator (Java 7, compiled + unit-tested by mvn test)
   GoldenDiffTest.java     unit tests for the comparator
   golden/
@@ -44,7 +46,7 @@ Serial capture is reproducible: two re-runs via `compare.sh` reported `RESULT: I
 ## Recapture
 
 ```sh
-cd ums-mediation
+cd ums-mediation                          # capture.sh builds the image from the repository root
 golden-master/capture.sh --verify 2      # build image, capture, then re-run twice and require IDENTICAL
 git add golden-master/golden && git diff --cached --stat
 ```
@@ -131,7 +133,7 @@ behaviour instead.
 ## Regression tests (`-Pregression-tests`)
 
 JUnit 5 tag `regression` (`com.meridiantel.bss.ums.RegressionTests.TAG`); run alone with
-`mvn test -Pregression-tests` or `docker build --target regression -f golden-master/Dockerfile.golden .`.
+`mvn -f ums-mediation test -Pregression-tests` (after `mvn install` at the root) or, from the repository root, `docker build --target regression -f ums-mediation/golden-master/Dockerfile.golden .`.
 All five failed on 5.2.1. The first four pass on 6.0 and run in the default `mvn test`.
 `decode.Ra2025007MscOffsetTest` also carries tag `known-defect`: the decoder offset fix is a
 follow-up (it changes billing semantics), so the default build excludes it and it still fails by

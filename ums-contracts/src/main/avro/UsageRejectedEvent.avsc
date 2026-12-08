@@ -1,0 +1,14 @@
+{
+  "type": "record",
+  "name": "UsageRejectedEvent",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "Topic usage.rejected: a record the decoder could not decode. Key: <sourceStream>/<sourceFile>.",
+  "fields": [
+    {"name": "handoffId", "type": "string"},
+    {"name": "recordIndex", "type": "int"},
+    {"name": "fileRecordCount", "type": "int"},
+    {"name": "reasonCode", "type": "string", "default": "R00", "doc": "UMS reject code; the decoder only emits R00 (decode error)"},
+    {"name": "reason", "type": "string", "doc": "reject text, as written to the reject file: 'Decode error: ...'"},
+    {"name": "record", "type": "com.meridiantel.bss.ums.avro.UsageRecordData", "doc": "whatever was decoded; extra.DECODE_ERROR holds the decoder message"}
+  ]
+}
