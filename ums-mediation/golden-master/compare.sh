@@ -20,7 +20,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 MODULE=$(dirname "$HERE")
 GOLDEN=$HERE/golden
 WORK=$MODULE/target/golden-compare
-RUNNER="\"$HERE/runners/legacy-docker.sh\""
+RUNNER=
 ACTUAL=
 MAX=500
 while [ $# -gt 0 ]; do
@@ -48,8 +48,12 @@ if [ -z "$ACTUAL" ]; then
     rm -rf "$WORK/input" "$WORK/actual"
     mkdir -p "$WORK/input" "$WORK/actual"
     cp -rp "$GOLDEN/input/." "$WORK/input/"   # runners may consume / archive their input
-    echo "=== runner: $RUNNER $WORK/input $WORK/actual  (GM_FAKETIME=$GM_FAKETIME TZ=$TZ)"
-    sh -c "$RUNNER \"\$1\" \"\$2\"" runner "$WORK/input" "$WORK/actual" || { echo "runner failed" >&2; exit 2; }
+    echo "=== runner: ${RUNNER:-$HERE/runners/legacy-docker.sh} $WORK/input $WORK/actual  (GM_FAKETIME=$GM_FAKETIME TZ=$TZ)"
+    if [ -z "$RUNNER" ]; then
+        sh "$HERE/runners/legacy-docker.sh" "$WORK/input" "$WORK/actual"
+    else
+        sh -c "$RUNNER \"\$1\" \"\$2\"" runner "$WORK/input" "$WORK/actual"
+    fi || { echo "runner failed" >&2; exit 2; }
     ACTUAL=$WORK/actual
 fi
 ACTUAL=$(cd "$ACTUAL" && pwd)
