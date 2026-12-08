@@ -13,6 +13,9 @@ import org.apache.avro.specific.SpecificData;
 import org.apache.avro.specific.SpecificRecord;
 
 import com.meridiantel.bss.ums.avro.DecodedFileEvent;
+import com.meridiantel.bss.ums.avro.EnrichRequestEvent;
+import com.meridiantel.bss.ums.avro.EnrichedBatchEvent;
+import com.meridiantel.bss.ums.avro.EnrichedRecordEvent;
 import com.meridiantel.bss.ums.avro.UsageRawEvent;
 import com.meridiantel.bss.ums.avro.UsageRejectedEvent;
 
@@ -30,6 +33,12 @@ public final class UmsWireCodec<T extends SpecificRecord> {
             new UmsWireCodec<>(UmsTopics.USAGE_REJECTED, UsageRejectedEvent.getClassSchema());
     public static final UmsWireCodec<DecodedFileEvent> USAGE_FILES =
             new UmsWireCodec<>(UmsTopics.USAGE_FILES, DecodedFileEvent.getClassSchema());
+    public static final UmsWireCodec<EnrichRequestEvent> USAGE_ENRICH =
+            new UmsWireCodec<>(UmsTopics.USAGE_ENRICH, EnrichRequestEvent.getClassSchema());
+    public static final UmsWireCodec<EnrichedRecordEvent> USAGE_ENRICHED =
+            new UmsWireCodec<>(UmsTopics.USAGE_ENRICHED, EnrichedRecordEvent.getClassSchema());
+    public static final UmsWireCodec<EnrichedBatchEvent> USAGE_ENRICHED_BATCHES =
+            new UmsWireCodec<>(UmsTopics.USAGE_ENRICHED_BATCHES, EnrichedBatchEvent.getClassSchema());
 
     private final String topic;
     private final BinaryMessageEncoder<T> encoder;

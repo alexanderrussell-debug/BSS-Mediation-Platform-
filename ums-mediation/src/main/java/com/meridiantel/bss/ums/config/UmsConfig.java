@@ -15,6 +15,7 @@ import com.meridiantel.bss.ums.core.StreamConfig;
 import com.meridiantel.bss.ums.core.StreamConfigLoader;
 import com.meridiantel.bss.ums.decode.DecoderFactory;
 import com.meridiantel.bss.ums.decodesvc.KafkaDecoderFactory;
+import com.meridiantel.bss.ums.enrichsvc.KafkaRecordEnricher;
 import com.meridiantel.bss.ums.engine.MediationEngine;
 import com.meridiantel.bss.ums.engine.StreamProcessor;
 import com.meridiantel.bss.ums.process.DuplicateChecker;
@@ -97,9 +98,14 @@ public class UmsConfig {
         return a;
     }
 
+    /** ums.enrich.mode=local (default): in-process; kafka: enrichment-svc (see README "enrichment-svc"). */
     @Bean
     public RecordEnricher enricher(SubscriberCache subscriberCache, RatingZoneTable ratingZoneTable,
             RoamingPartnerTable roamingPartnerTable, UmsProperties p) {
+        UmsProperties.Enrich en = p.enrich();
+        if (en != null && en.mode() == UmsProperties.EnrichMode.KAFKA) {
+            return new KafkaRecordEnricher(en.kafka().bootstrapServers(), en.timeout());
+        }
         RecordEnricher e = new RecordEnricher();
         e.setSubscriberCache(subscriberCache);
         e.setRatingZoneTable(ratingZoneTable);

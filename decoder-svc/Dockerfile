@@ -18,6 +18,7 @@ COPY ums-archrules ./ums-archrules
 COPY decoder-svc ./decoder-svc
 # reactor member (not built here) + what the contract test reads from it
 COPY ums-mediation/pom.xml ./ums-mediation/
+COPY enrichment-svc/pom.xml ./enrichment-svc/
 COPY ums-mediation/src/main/resources/ums.properties ./ums-mediation/src/main/resources/
 COPY ums-mediation/golden-master/golden/input ./ums-mediation/golden-master/golden/input
 RUN mvn -B -q -pl decoder-svc -am package

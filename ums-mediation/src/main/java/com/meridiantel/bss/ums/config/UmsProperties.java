@@ -21,7 +21,8 @@ public record UmsProperties(
         @Valid @NotNull Ref ref,
         @Valid @NotNull Tariff tariff,
         @Valid @NotNull Filter filter,
-        @Valid Decode decode) {
+        @Valid Decode decode,
+        @Valid Enrich enrich) {
 
     public record Archive(boolean enabled) {
     }
@@ -47,5 +48,14 @@ public record UmsProperties(
     }
 
     public record Kafka(@NotBlank String bootstrapServers) {
+    }
+
+    public enum EnrichMode { LOCAL, KAFKA }
+
+    /**
+     * @param mode    LOCAL: enrich in-process; KAFKA: enrich in enrichment-svc (usage.enrich -&gt; usage.enriched/rejected)
+     * @param timeout how long to wait for enrichment-svc per record
+     */
+    public record Enrich(@NotNull EnrichMode mode, @NotNull java.time.Duration timeout, @Valid @NotNull Kafka kafka) {
     }
 }

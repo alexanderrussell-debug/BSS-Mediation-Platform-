@@ -1,6 +1,7 @@
 # UMS with the decode stage running as decoder-svc (dev / demo / golden-master e2e).
 #
 #   docker compose up -d --build kafka decoder-svc   # broker + decoder-svc (creates the topics)
+#   docker compose up -d --build enrichment-svc      # + enrichment-svc (ums.enrich.mode=kafka in ums)
 #   docker compose run --rm ums                      # gen-samples + run-once, ums.decode.mode=kafka
 #   docker compose down -v
 #
@@ -56,6 +57,19 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  enrichment-svc:
+    build:
+      context: .
+      dockerfile: enrichment-svc/Dockerfile
+      args: *build-args
+    image: enrichment-svc:5.2.1
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
   # one batch cycle (bin/ums.sh gen-samples && run-once) with the decode stage in decoder-svc
   ums:
     profiles: ["batch"]
@@ -67,11 +81,14 @@ services:
     environment:
       UMS_DECODE_MODE: kafka
       UMS_DECODE_INBOX: /var/ums/decoder-inbox
+      UMS_ENRICH_MODE: ${UMS_ENRICH_MODE:-kafka}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     volumes:
       - decoder-inbox:/var/ums/decoder-inbox
     depends_on:
       decoder-svc:
+        condition: service_started
+      enrichment-svc:
         condition: service_started
 
 volumes:

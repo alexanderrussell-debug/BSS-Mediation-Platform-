@@ -111,6 +111,22 @@ docker compose up -d --build kafka decoder-svc    # from the repository root
 docker compose run --rm ums                       # gen-samples + run-once in kafka mode
 ```
 
+## Enrich stage: in-process or enrichment-svc
+
+`ums.enrich.mode=local` (default) enriches in-process, as before. With `ums.enrich.mode=kafka`
+(`UMS_ENRICH_MODE=kafka`) each record that reaches enrichment is sent to
+[`enrichment-svc`](../enrichment-svc/README.md) on `usage.enrich` and UMS waits for its reply on
+`usage.enriched` / `usage.rejected` / `usage.enriched.batches` (`ums.enrich.kafka.bootstrapServers`,
+`KAFKA_BOOTSTRAP_SERVERS`). R10 / R20 come back with their code and text and stay recyclable
+(UMS-301), so dedup, filter, fraud and output are unchanged. If enrichment-svc reports the batch
+`FAILED` or does not answer within `ums.enrich.timeout` (60s), the file goes to `error/`. The
+reference data and `ums.tariff.*` used are enrichment-svc's.
+
+```bash
+docker compose up -d --build kafka decoder-svc enrichment-svc    # from the repository root
+docker compose run --rm ums
+```
+
 ## SFTP collection
 
 `stream.<NAME>.collector=SFTP` pulls files from the network element over SFTP: list

@@ -1,0 +1,13 @@
+{
+  "type": "record",
+  "name": "EnrichRequestEvent",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "Topic usage.enrich: a batch of records (in stream order) that have passed validate / normalise / dedup / aggregate and must be enriched. One message is one unit of work for enrichment-svc. Key: <sourceStream>/<sourceFile>.",
+  "fields": [
+    {"name": "batchId", "type": "string", "doc": "unique per request; echoed on every reply"},
+    {"name": "sourceStream", "type": "string"},
+    {"name": "sourceFile", "type": "string"},
+    {"name": "timezone", "type": "string", "doc": "stream time zone (StreamConfig.timezone), decides PEAK / OFFPEAK"},
+    {"name": "records", "type": {"type": "array", "items": "com.meridiantel.bss.ums.avro.UsageRecordData"}, "doc": "recordIndex = position in this array"}
+  ]
+}

@@ -20,6 +20,10 @@ public final class SchemaVersions {
     public static final int USAGE_RAW_VERSION = 1;
     public static final int USAGE_REJECTED_VERSION = 1;
     public static final int USAGE_FILES_VERSION = 1;
+    /** Current version of the enrichment topics. */
+    public static final int USAGE_ENRICH_VERSION = 1;
+    public static final int USAGE_ENRICHED_VERSION = 1;
+    public static final int USAGE_ENRICHED_BATCHES_VERSION = 1;
 
     private SchemaVersions() {
     }
@@ -29,6 +33,9 @@ public final class SchemaVersions {
             case UmsTopics.USAGE_RAW: return USAGE_RAW_VERSION;
             case UmsTopics.USAGE_REJECTED: return USAGE_REJECTED_VERSION;
             case UmsTopics.USAGE_FILES: return USAGE_FILES_VERSION;
+            case UmsTopics.USAGE_ENRICH: return USAGE_ENRICH_VERSION;
+            case UmsTopics.USAGE_ENRICHED: return USAGE_ENRICHED_VERSION;
+            case UmsTopics.USAGE_ENRICHED_BATCHES: return USAGE_ENRICHED_BATCHES_VERSION;
             default: throw new IllegalArgumentException("unknown topic " + topic);
         }
     }

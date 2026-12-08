@@ -1,0 +1,15 @@
+{
+  "type": "record",
+  "name": "EnrichedBatchEvent",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "Topic usage.enriched.batches: end of an enriched batch, written in the same Kafka transaction as its usage.enriched / usage.rejected records. Key: <sourceStream>/<sourceFile>.",
+  "fields": [
+    {"name": "batchId", "type": "string"},
+    {"name": "sourceStream", "type": "string"},
+    {"name": "sourceFile", "type": "string"},
+    {"name": "status", "type": {"type": "enum", "name": "EnrichStatus", "symbols": ["ENRICHED", "FAILED"]}},
+    {"name": "error", "type": ["null", "string"], "default": null, "doc": "FAILED only: the unexpected error that stopped the batch (no records are published)"},
+    {"name": "recordCount", "type": "int", "doc": "records published to usage.enriched"},
+    {"name": "rejectedCount", "type": "int", "doc": "records published to usage.rejected (R10 / R20)"}
+  ]
+}

@@ -1,7 +1,7 @@
 # ums-contracts
 
 Wire contracts between UMS services: Kafka topic names, versioned Avro schemas, the codec, the
-`UsageRecord` ⇄ Avro mapping, and the collector → decoder-svc hand-off. Plain Java (Avro only, no Spring).
+`UsageRecord` ⇄ Avro mapping (`UsageRecordMapper`, `EnrichmentMapper` for the enrichment fields), and the collector → decoder-svc hand-off. Plain Java (Avro only, no Spring).
 
 ## Schemas
 
@@ -19,7 +19,7 @@ To change a schema:
 ## Wire format
 
 Kafka value = Avro single-object encoding (`C3 01`, 8-byte CRC-64-AVRO fingerprint, binary body),
-`UmsWireCodec.USAGE_RAW / USAGE_REJECTED / USAGE_FILES`. Header `ums-schema: <topic>/v<N>`. Key
+`UmsWireCodec.USAGE_RAW / USAGE_REJECTED / USAGE_FILES / USAGE_ENRICH / USAGE_ENRICHED / USAGE_ENRICHED_BATCHES`. Header `ums-schema: <topic>/v<N>`. Key
 `<stream>/<file>` (`UmsTopics.key`). A reader can decode any released version of its topic.
 
 ## Hand-off

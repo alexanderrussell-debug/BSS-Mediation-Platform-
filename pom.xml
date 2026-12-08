@@ -22,5 +22,6 @@
         <module>ums-archrules</module>
         <module>ums-mediation</module>
         <module>decoder-svc</module>
+        <module>enrichment-svc</module>
     </modules>
 </project>
