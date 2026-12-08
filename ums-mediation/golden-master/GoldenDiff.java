@@ -238,16 +238,10 @@ public class GoldenDiff {
 
     static Parsed parseUdr(List<String> lines) {
         Parsed p = new Parsed();
-        int first = -1, last = -1;
-        for (int i = 0; i < lines.size(); i++) {
-            if (lines.get(i).length() == 0) continue;
-            if (first < 0) first = i;
-            last = i;
-        }
+        int first = 0, last = lines.size() - 1;
         for (int i = 0; i < lines.size(); i++) {
             String s = lines.get(i);
-            if (s.length() == 0) continue;
-            char t = s.charAt(0);
+            char t = s.length() == 0 ? ' ' : s.charAt(0);
             Rec r;
             if (t == 'H') {
                 r = fixed(new Rec("H"), s, UDR_H, UDR_H_W);
@@ -380,6 +374,7 @@ public class GoldenDiff {
             int tag = b[i++] & 0xFF;
             if (tag == 0x00) continue;
             int[] len = berLen(b, i);
+            if (len[0] < 0) break;
             i = len[1];
             pos++;
             int end = Math.min(b.length, i + len[0]);
@@ -387,6 +382,7 @@ public class GoldenDiff {
             while (j + 1 < end) {
                 int t = b[j++] & 0xFF;
                 int[] l = berLen(b, j);
+                if (l[0] < 0) break;
                 j = l[1];
                 if (t == 0x89) {
                     long v = 0;
