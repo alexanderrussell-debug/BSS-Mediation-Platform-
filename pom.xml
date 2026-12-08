@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Reactor for the UMS modules. Build everything from the repository root:
+    mvn clean verify
+  or one module and what it needs:
+    mvn -pl decoder-svc -am verify
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.meridiantel.bss</groupId>
+    <artifactId>ums-reactor</artifactId>
+    <version>5.2.1</version>
+    <packaging>pom</packaging>
+    <name>UMS reactor</name>
+
+    <modules>
+        <module>ums-core</module>
+        <module>ums-contracts</module>
+        <module>ums-archrules</module>
+        <module>ums-mediation</module>
+        <module>decoder-svc</module>
+    </modules>
+</project>

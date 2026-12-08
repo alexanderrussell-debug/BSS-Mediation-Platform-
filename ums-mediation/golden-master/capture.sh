@@ -34,7 +34,7 @@ if [ $BUILD = 1 ]; then
     [ -n "$GM_BUILD_IMAGE" ] && set -- "$@" --build-arg "BUILD_IMAGE=$GM_BUILD_IMAGE"
     [ -n "$GM_RUNTIME_IMAGE" ] && set -- "$@" --build-arg "RUNTIME_IMAGE=$GM_RUNTIME_IMAGE"
     [ -n "$GM_MAVEN_MIRROR" ] && set -- "$@" --build-arg "MAVEN_MIRROR=$GM_MAVEN_MIRROR"
-    docker build "$@" -f "$HERE/Dockerfile.golden" -t "$IMAGE" "$MODULE"
+    docker build "$@" -f "$HERE/Dockerfile.golden" -t "$IMAGE" "$(dirname "$MODULE")"
 fi
 
 set --

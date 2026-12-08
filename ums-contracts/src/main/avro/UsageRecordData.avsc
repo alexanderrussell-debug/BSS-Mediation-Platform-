@@ -1,0 +1,33 @@
+{
+  "type": "record",
+  "name": "UsageRecordData",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "A UsageRecord as produced by the decode stage (before validation, normalisation and enrichment).",
+  "fields": [
+    {"name": "sourceStream", "type": "string"},
+    {"name": "sourceFile", "type": "string"},
+    {"name": "sourcePosition", "type": "int"},
+    {"name": "rawData", "type": ["null", "string"], "default": null},
+    {"name": "recordType", "type": ["null", "string"], "default": null, "doc": "BillCore event code (VMO, VMT, VCF, GPR, SMO); null if the switch type is unknown"},
+    {"name": "servedMsisdn", "type": ["null", "string"], "default": null},
+    {"name": "servedInternational", "type": "boolean", "default": false},
+    {"name": "servedImsi", "type": ["null", "string"], "default": null},
+    {"name": "otherParty", "type": ["null", "string"], "default": null},
+    {"name": "otherInternational", "type": "boolean", "default": false},
+    {"name": "startTime", "type": ["null", {"type": "long", "logicalType": "timestamp-millis"}], "default": null},
+    {"name": "durationSec", "type": "long", "default": 0},
+    {"name": "volumeBytes", "type": "long", "default": 0},
+    {"name": "nodeId", "type": ["null", "string"], "default": null},
+    {"name": "servingMccMnc", "type": ["null", "string"], "default": null},
+    {"name": "causeCode", "type": "int", "default": 0},
+    {"name": "chargingId", "type": ["null", "string"], "default": null},
+    {"name": "partialSeq", "type": "int", "default": 0},
+    {"name": "partialFinal", "type": "boolean", "default": true},
+    {"name": "partialCount", "type": "int", "default": 1},
+    {"name": "apn", "type": ["null", "string"], "default": null},
+    {"name": "ratType", "type": ["null", "string"], "default": null},
+    {"name": "smsStatus", "type": ["null", "string"], "default": null},
+    {"name": "smsSegments", "type": "int", "default": 0},
+    {"name": "extra", "type": {"type": "map", "values": "string"}, "default": {}, "doc": "UsageRecord.extra (SEQ, MSG_ID, RAW_TYPE, DECODE_ERROR, ...)"}
+  ]
+}

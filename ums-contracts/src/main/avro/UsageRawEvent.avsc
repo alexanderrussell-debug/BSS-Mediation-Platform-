@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "UsageRawEvent",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "Topic usage.raw: one decoded record. Key: <sourceStream>/<sourceFile>.",
+  "fields": [
+    {"name": "handoffId", "type": "string", "doc": "id of the collector hand-off this record was decoded from"},
+    {"name": "recordIndex", "type": "int", "doc": "0-based position in the decoder output of the file (raw and rejected share the sequence)"},
+    {"name": "fileRecordCount", "type": "int", "doc": "records decoded from the file, raw + rejected"},
+    {"name": "record", "type": "com.meridiantel.bss.ums.avro.UsageRecordData"}
+  ]
+}

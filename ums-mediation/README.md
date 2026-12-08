@@ -24,7 +24,7 @@ In production since 2011 (Singapore). Indonesia was added in 2016.
 | Framework | Spring Boot 3.5 — Java configuration (`config.UmsConfig`) |
 | Scheduling | Spring `@Scheduled` (`config.MediationScheduler`) |
 | Collection | Local directory pickup, SFTP (JSch), a Perl script for the SMSC |
-| Decoding | Hand-written ASN.1 BER reader (MSC), CSV (PGW), pipe-delimited (SMSC) |
+| Decoding | Hand-written ASN.1 BER reader (MSC), CSV (PGW), pipe-delimited (SMSC) — in `ums-core`; in-process or in `decoder-svc` over Kafka (`ums.decode.mode`) |
 | State | Versioned `UMSSTATE` files for duplicate keys and pending partial CDRs (`state.StateStore`) |
 | Reference data | CSV extracts from BSS, loaded at startup |
 | Logging | SLF4J + Logback (`logback-spring.xml`) |
@@ -47,14 +47,16 @@ Every 15 minutes the Spring scheduler triggers a cycle (skipped if the previous 
 
 ## Building
 
-Requires **JDK 21** and Maven 3.9.
+Requires **JDK 21** and Maven 3.9. UMS is part of the root Maven reactor (`ums-core`,
+`ums-contracts`, `ums-archrules`, `ums-mediation`, `decoder-svc`); build from the repository root:
 
 ```bash
-mvn clean package                 # all tests, including the known-defect regression tests
-mvn test -Pregression-tests       # only the regression tests (UMS-301, UMS-433, RA-2024-031, RA-2025-007)
+mvn clean install                                  # all modules and tests
+mvn -pl ums-mediation -am package                  # UMS only
+mvn -f ums-mediation test -Pregression-tests       # only the regression tests (after an install)
 ```
 
-Produces the executable JAR `target/ums-mediation-5.2.1.jar`. Source and output encoding stay
+Produces the executable JAR `ums-mediation/target/ums-mediation-5.2.1.jar`. Source and output encoding stay
 ISO-8859-1.
 
 ## Running locally
@@ -62,7 +64,7 @@ ISO-8859-1.
 ### Option A — Docker (easiest)
 
 ```bash
-docker build -t ums .
+docker build -f ums-mediation/Dockerfile -t ums .     # from the repository root
 docker run --rm ums
 ```
 
@@ -93,6 +95,21 @@ Property sources, lowest to highest precedence:
 
 The schedule is `ums.schedule.cron`, Spring cron syntax (six fields, no `?`): `0 0/15 * * * *`.
 `run-once` never starts the scheduler.
+
+## Decode stage: in-process or decoder-svc
+
+`ums.decode.mode=local` (default) decodes in-process, as before. With `ums.decode.mode=kafka`
+(`UMS_DECODE_MODE=kafka`) each collected file is handed off to [`decoder-svc`](../decoder-svc/README.md)
+through `ums.decode.inbox` (a directory shared with decoder-svc), and UMS reads the decoded records
+back from `usage.raw` / `usage.rejected` / `usage.files` (`ums.decode.kafka.bootstrapServers`,
+`KAFKA_BOOTSTRAP_SERVERS`). Records come back in decoder order and R00 rejects keep their text, so
+validation and everything after it is unchanged. If decoder-svc reports the file `FAILED` or does
+not answer within `ums.decode.timeout` (120s), the file goes to `error/` as an unreadable file would.
+
+```bash
+docker compose up -d --build kafka decoder-svc    # from the repository root
+docker compose run --rm ums                       # gen-samples + run-once in kafka mode
+```
 
 ## SFTP collection
 
