@@ -9,8 +9,9 @@ Guidance for agents working in this repository. Business context: `ums-mediation
 | `ums-core` | Domain (`UsageRecord`, `StreamConfig`, `UmsConstants`, `DateUtil`) and the decoders | Plain Java + SLF4J. No Spring, Kafka, Avro. |
 | `ums-contracts` | Topic names, versioned Avro schemas, `UmsWireCodec`, `UsageRecordMapper`, `DecoderHandoff` | No Spring, no Kafka client. Released schemas are frozen. |
 | `ums-archrules` | `UmsServiceRules` — ArchUnit rules every service imports | |
-| `ums-mediation` | The monolith (collect → … → distribute/audit/archive) and the golden master | Stage by stage, delegates to services behind a mode switch (`ums.decode.mode`). |
+| `ums-mediation` | The monolith (collect → … → distribute/audit/archive) and the golden master | Stage by stage, delegates to services behind a mode switch (`ums.decode.mode`, `ums.enrich.mode`). |
 | `decoder-svc` | First extracted service (Spring Boot 3, Java 21) | Reference for new services. |
+| `enrichment-svc` | Enrich stage (`RecordEnricher` + reference data, R10/R20), `ums.enrich.mode` | |
 
 Build everything from the root: `mvn clean install` (JDK 21, Maven 3.9). Encoding stays ISO-8859-1
 everywhere — output files depend on it.

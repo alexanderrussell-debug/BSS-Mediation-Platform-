@@ -1,0 +1,26 @@
+{
+  "type": "record",
+  "name": "EnrichedRecordEvent",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "Topic usage.enriched: a record that passed enrichment, written in the same Kafka transaction as the rest of its batch (records rejected R10 / R20 go to usage.rejected). Key: <sourceStream>/<sourceFile>.",
+  "fields": [
+    {"name": "batchId", "type": "string"},
+    {"name": "recordIndex", "type": "int", "doc": "position of the record in the usage.enrich request"},
+    {"name": "batchRecordCount", "type": "int", "doc": "records in the usage.enrich request"},
+    {"name": "record", "type": "com.meridiantel.bss.ums.avro.UsageRecordData", "doc": "the record as received"},
+    {"name": "enrichment", "type": {
+      "type": "record",
+      "name": "Enrichment",
+      "doc": "what RecordEnricher sets on the record",
+      "fields": [
+        {"name": "accountNo", "type": ["null", "string"], "default": null},
+        {"name": "ratePlan", "type": ["null", "string"], "default": null},
+        {"name": "paymentType", "type": ["null", "string"], "default": null},
+        {"name": "roaming", "type": "boolean", "default": false},
+        {"name": "roamingPartner", "type": ["null", "string"], "default": null},
+        {"name": "zone", "type": ["null", "string"], "default": null},
+        {"name": "tariffBand", "type": ["null", "string"], "default": null, "doc": "PEAK or OFFPEAK"}
+      ]
+    }}
+  ]
+}
