@@ -26,8 +26,9 @@ run() {
         # conf/ums.properties is the supported production override file (see ums-context.xml);
         # only ums.streams is overridden, so each stream runs alone with its normal config.
         mkdir -p conf
-        for s in $(echo "$GM_STREAMS" | tr ',' ' '); do
-            echo "ums.streams=$s" > conf/ums.properties
+        for s in $(printf '%s' "$GM_STREAMS" | tr ',' ' '); do
+            case "$s" in *[!A-Za-z0-9_]*) echo "invalid stream name: $s" >&2; exit 2 ;; esac
+            printf 'ums.streams=%s\n' "$s" > conf/ums.properties
             echo "=== run-once $s ($(faked date '+%Y-%m-%d %H:%M:%S %Z'))"
             faked bin/ums.sh run-once
         done
