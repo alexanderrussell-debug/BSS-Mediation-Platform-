@@ -6,7 +6,7 @@
 #     --runner CMD  implementation under test, invoked as: CMD <inputDir> <outputDir>
 #                   It must process <inputDir>/<STREAM>/* and write <outputDir>/output/{billing,dwh,
 #                   ocs,fraud,reject}/* and <outputDir>/audit/control_totals_*.csv. GM_FAKETIME and
-#                   TZ are exported so it can pin its clock the same way. Default:
+#                   TZ (and GM_STREAMS) are exported so it can pin its clock the same way. Default:
 #                   runners/legacy-docker.sh (today's UMS in the ums-golden image).
 #     --actual DIR  skip running anything and diff an existing output tree
 #     --golden DIR  golden set (default golden-master/golden)
@@ -20,7 +20,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 MODULE=$(dirname "$HERE")
 GOLDEN=$HERE/golden
 WORK=$MODULE/target/golden-compare
-RUNNER=$HERE/runners/legacy-docker.sh
+RUNNER=
 ACTUAL=
 MAX=500
 while [ $# -gt 0 ]; do
@@ -34,6 +34,7 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
+case "$MAX" in ''|*[!0-9]*|??????????*) echo "--max must be an integer 0..999999999" >&2; exit 2 ;; esac
 GOLDEN=$(cd "$GOLDEN" && pwd)
 mkdir -p "$WORK"
 WORK=$(cd "$WORK" && pwd)
@@ -41,13 +42,18 @@ WORK=$(cd "$WORK" && pwd)
 manifest() { sed -n "s/^$1=//p" "$GOLDEN/MANIFEST.txt" 2>/dev/null; }
 export GM_FAKETIME="${GM_FAKETIME:-$(manifest faketime)}"
 export TZ="${TZ:-$(manifest tz)}"
+export GM_STREAMS="${GM_STREAMS:-$(manifest streams)}"
 
 if [ -z "$ACTUAL" ]; then
     rm -rf "$WORK/input" "$WORK/actual"
     mkdir -p "$WORK/input" "$WORK/actual"
     cp -rp "$GOLDEN/input/." "$WORK/input/"   # runners may consume / archive their input
-    echo "=== runner: $RUNNER $WORK/input $WORK/actual  (GM_FAKETIME=$GM_FAKETIME TZ=$TZ)"
-    sh -c "$RUNNER \"\$1\" \"\$2\"" runner "$WORK/input" "$WORK/actual" || { echo "runner failed" >&2; exit 2; }
+    echo "=== runner: ${RUNNER:-$HERE/runners/legacy-docker.sh} $WORK/input $WORK/actual  (GM_FAKETIME=$GM_FAKETIME TZ=$TZ)"
+    if [ -z "$RUNNER" ]; then
+        sh "$HERE/runners/legacy-docker.sh" "$WORK/input" "$WORK/actual"
+    else
+        sh -c "$RUNNER \"\$1\" \"\$2\"" runner "$WORK/input" "$WORK/actual"
+    fi || { echo "runner failed" >&2; exit 2; }
     ACTUAL=$WORK/actual
 fi
 ACTUAL=$(cd "$ACTUAL" && pwd)

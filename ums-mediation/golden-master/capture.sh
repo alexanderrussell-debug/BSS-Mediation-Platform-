@@ -59,7 +59,9 @@ tz=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$cid" | sed 
 java=$(docker run --rm --entrypoint sh "$IMAGE" -c '$JAVA_HOME/bin/java -version 2>&1 | head -1')
 {
     echo "# UMS golden master - written by capture.sh. GoldenDiff ignores this file."
-    echo "source_commit=$(git -C "$MODULE" rev-parse HEAD 2>/dev/null || echo unknown)"
+    commit=$(git -C "$MODULE" rev-parse HEAD 2>/dev/null || echo unknown)
+    if [ $BUILD = 1 ]; then echo "source_commit=$commit"; else echo "source_commit=unknown (--no-build reused image; checkout was $commit)"; fi
+    echo "image_id=$(docker image inspect -f '{{.Id}}' "$IMAGE")"
     echo "faketime=$faketime"
     echo "tz=$tz"
     echo "mode=serial"

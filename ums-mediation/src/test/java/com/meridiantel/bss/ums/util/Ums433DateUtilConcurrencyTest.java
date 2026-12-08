@@ -1,6 +1,7 @@
 package com.meridiantel.bss.ums.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -88,7 +89,9 @@ public class Ums433DateUtilConcurrencyTest {
         }
         start.countDown();
         for (int i = 0; i < threads.size(); i++) {
-            ((Thread) threads.get(i)).join(120000L);
+            Thread th = (Thread) threads.get(i);
+            th.join(120000L);
+            assertFalse(th.isAlive(), "UMS-433: worker " + th.getName() + " did not finish within 120 s");
         }
 
         assertEquals(0L, failures.get(), "UMS-433: " + failures.get() + " of " + (2L * THREADS * ITERATIONS)

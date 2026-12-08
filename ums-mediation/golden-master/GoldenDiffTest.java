@@ -89,6 +89,28 @@ public class GoldenDiffTest {
     }
 
     @Test
+    public void testStructuralChangesAreReported() throws Exception {
+        writeTree(actual, "20250615100000", "20250615", "0002457600", "12");
+        String ts = "20250615100000";
+        write(new File(actual, "output/billing/UDR_PGW_SG_" + ts + "_1.dat"),
+                "H00000001" + ts + pad("PGW_SG", 10) + "UDR02\n"
+                        + "T" + "000000001" + "000000003600" + "0000" + "0002457600" + "0000012345\n"
+                        + String.format(UDR_D, "0002457600") + "\n");
+        write(new File(actual, "output/dwh/DWH_PGW_SG_" + ts + "_1.csv"),
+                "RECORD_TYPE,MSISDN,VOLUME_BYTES,SOURCE_STREAM,SOURCE_FILE,SOURCE_POS\n"
+                        + "DAT,6591000007,2516582400,PGW_SG,PGW_SG01_20250615100000_0001.csv,3\n"
+                        + "RECORD_TYPE,MSISDN,VOLUME_BYTES,SOURCE_STREAM,SOURCE_FILE,SOURCE_POS\n"
+                        + "DAT,6591000008,1000,PGW_SG,PGW_SG01_20250615100000_0001.csv,1\n");
+        write(new File(actual, "audit/control_totals_20250616.csv"), "");
+        GoldenDiff.Result r = GoldenDiff.compare(golden, actual);
+        String d = r.diffs.toString();
+        assertTrue(d.contains("UDR_PGW_SG_1.dat T _POSITION: golden='last' actual='line 2'"), d);
+        assertTrue(d.contains("files COUNT: golden='1' actual='2'"), d);
+        assertEquals(1, r.extraRecords, d); // repeated DWH header row
+        assertEquals(2, r.fieldMismatches, d);
+    }
+
+    @Test
     public void testCommandRunnerIsPluggable() throws Exception {
         File out = new File(root, "runner-out");
         File script = new File(root, "runner.sh");
