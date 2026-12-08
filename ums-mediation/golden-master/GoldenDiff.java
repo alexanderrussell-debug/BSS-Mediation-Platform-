@@ -215,7 +215,18 @@ public class GoldenDiff {
         if (n.startsWith("OCS_")) return parseDelimited(lines, "|", OCS, new String[] { "MSISDN", "RECORD_TYPE", "START_UTC" });
         if (n.startsWith("FMS_")) return parseDelimited(lines, ";", FMS, new String[] { "MSISDN", "RECORD_TYPE", "START_UTC", "OTHER_PARTY" });
         if (n.startsWith("REJ_")) return parseDelimited(lines, "|", REJ, new String[] { "STREAM", "POS" });
-        if (n.startsWith("control_totals")) return parseCsvWithHeader(lines, new String[] { "STREAM", "FILE" }, "|", "FILE");
+        if (n.startsWith("control_totals")) {
+            Parsed p = new Parsed();
+            Rec count = new Rec("files");
+            count.fields.put("COUNT", String.valueOf(files.size()));
+            p.add(count);
+            for (File f : files) {
+                for (Rec r : parseCsvWithHeader(lines(Arrays.asList(f)), new String[] { "STREAM", "FILE" }, "|", "FILE").recs.values()) {
+                    p.add(r);
+                }
+            }
+            return p;
+        }
         Parsed p = new Parsed();
         for (int i = 0; i < lines.size(); i++) {
             Rec r = new Rec("line " + (i + 1));
@@ -227,6 +238,12 @@ public class GoldenDiff {
 
     static Parsed parseUdr(List<String> lines) {
         Parsed p = new Parsed();
+        int first = -1, last = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).length() == 0) continue;
+            if (first < 0) first = i;
+            last = i;
+        }
         for (int i = 0; i < lines.size(); i++) {
             String s = lines.get(i);
             if (s.length() == 0) continue;
@@ -235,8 +252,10 @@ public class GoldenDiff {
             if (t == 'H') {
                 r = fixed(new Rec("H"), s, UDR_H, UDR_H_W);
                 r.fields.put("CREATED", RUN_TS);
+                r.fields.put("_POSITION", i == first ? "first" : "line " + (i + 1));
             } else if (t == 'T') {
                 r = fixed(new Rec("T"), s, UDR_T, UDR_T_W);
+                r.fields.put("_POSITION", i == last ? "last" : "line " + (i + 1));
             } else if (t == 'D') {
                 r = fixed(new Rec("D"), s, UDR_D, UDR_D_W);
                 r = rekey(r, "D " + r.fields.get("RECORD_ID").trim());
@@ -276,7 +295,6 @@ public class GoldenDiff {
         p.add(h);
         for (int i = 1; i < lines.size(); i++) {
             String s = lines.get(i);
-            if (s.equals(lines.get(0))) continue; // control totals: header repeated when several files are merged
             String[] v = s.split(",", -1);
             Rec r = new Rec("");
             for (int c = 0; c < Math.max(header.length, v.length); c++) {
@@ -595,7 +613,7 @@ public class GoldenDiff {
     }
 
     static void deleteTree(File f) {
-        File[] c = f.listFiles();
+        File[] c = Files.isSymbolicLink(f.toPath()) ? null : f.listFiles();
         if (c != null) for (File x : c) deleteTree(x);
         f.delete();
     }

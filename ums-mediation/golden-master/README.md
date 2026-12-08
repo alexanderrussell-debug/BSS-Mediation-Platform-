@@ -38,7 +38,7 @@ by 8, 23 and 30 fields/records/files (wrong `START_LOCAL`/`START_UTC`, missing a
 `GM_MODE=concurrent compare.sh` to observe that, never to capture.
 
 Serial capture is reproducible: two re-runs via `compare.sh` reported `RESULT: IDENTICAL`
-(20 files, 74 records, 897 fields).
+(20 files, 75 records, 908 fields).
 
 ## Recapture
 
@@ -98,7 +98,8 @@ Identifiers are enriched from `golden/input`: PGW charging id + partial seq, MSC
 (`UDR_MSC_SG_<yyyyMMddHHmmss>_1.dat` -> `UDR_MSC_SG_1.dat`), the date in
 `control_totals_<yyyyMMdd>.csv`, the UDR header `CREATED` timestamp, control-totals `ELAPSED_MS`,
 and directory components in file-name fields. File sequence numbers, record order keys, padding,
-trailer checksums and every record field are compared verbatim.
+trailer checksums and every record field are compared verbatim. UDR header/trailer must be the
+first/last line, a repeated CSV header is an extra record, and the number of control-totals files is compared.
 
 ## Known defects contained in the goldens
 
