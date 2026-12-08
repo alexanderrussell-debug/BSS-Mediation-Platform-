@@ -11,7 +11,10 @@ import org.apache.avro.SchemaNormalization;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.meridiantel.bss.ums.avro.BillcoreFileEvent;
+import com.meridiantel.bss.ums.avro.BillingFileEvent;
 import com.meridiantel.bss.ums.avro.DecodedFileEvent;
+import com.meridiantel.bss.ums.avro.UsageBillingEvent;
 import com.meridiantel.bss.ums.avro.UsageRawEvent;
 import com.meridiantel.bss.ums.avro.UsageRejectedEvent;
 
@@ -31,9 +34,12 @@ public class SchemaContractTest {
 
     @ParameterizedTest
     @CsvSource({
-        "usage.raw,      1, 0715f12994fc2448",
-        "usage.rejected, 1, ecd99d2ee9cfb3ef",
-        "usage.files,    1, 74cdbc123bbe5537",
+        "usage.raw,            1, 0715f12994fc2448",
+        "usage.rejected,       1, ecd99d2ee9cfb3ef",
+        "usage.files,          1, 74cdbc123bbe5537",
+        "usage.billing,        1, a7245968a1cf93c9",
+        "usage.billing.files,  1, a865449382a0e275",
+        "usage.billcore.files, 1, 17c9b76bd023252e",
     })
     public void releasedVersionIsFrozen(String topic, int version, String fingerprint) {
         Schema s = SchemaVersions.load(topic, version);
@@ -42,12 +48,16 @@ public class SchemaContractTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"usage.raw", "usage.rejected", "usage.files"})
+    @CsvSource({"usage.raw", "usage.rejected", "usage.files", "usage.billing", "usage.billing.files", "usage.billcore.files"})
     public void generatedClassIsLatestVersion(String topic) {
         Schema current = switch (topic) {
             case UmsTopics.USAGE_RAW -> UsageRawEvent.getClassSchema();
             case UmsTopics.USAGE_REJECTED -> UsageRejectedEvent.getClassSchema();
-            default -> DecodedFileEvent.getClassSchema();
+            case UmsTopics.USAGE_FILES -> DecodedFileEvent.getClassSchema();
+            case UmsTopics.USAGE_BILLING -> UsageBillingEvent.getClassSchema();
+            case UmsTopics.USAGE_BILLING_FILES -> BillingFileEvent.getClassSchema();
+            case UmsTopics.USAGE_BILLCORE_FILES -> BillcoreFileEvent.getClassSchema();
+            default -> throw new IllegalArgumentException("unknown topic " + topic);
         };
         List<Schema> released = SchemaVersions.released(topic);
         assertEquals(SchemaNormalization.toParsingForm(released.get(released.size() - 1)),
@@ -56,7 +66,7 @@ public class SchemaContractTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"usage.raw", "usage.rejected", "usage.files"})
+    @CsvSource({"usage.raw", "usage.rejected", "usage.files", "usage.billing", "usage.billing.files", "usage.billcore.files"})
     public void allVersionsAreMutuallyCompatible(String topic) {
         List<Schema> released = SchemaVersions.released(topic);
         for (int r = 0; r < released.size(); r++) {

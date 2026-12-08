@@ -17,7 +17,7 @@ import com.meridiantel.bss.ums.util.StringUtil;
  * </pre>
  * Start time is local time of the stream.
  */
-public class BillingUdrWriter extends OutputFile {
+public class BillingUdrWriter extends OutputFile implements BillingSink {
 
     private long fileSeq;
     private String stream;

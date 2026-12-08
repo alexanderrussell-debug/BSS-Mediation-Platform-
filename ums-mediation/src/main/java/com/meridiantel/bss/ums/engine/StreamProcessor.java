@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.meridiantel.bss.ums.audit.AuditLogger;
+import com.meridiantel.bss.ums.billingsvc.BillingSinkFactory;
 import com.meridiantel.bss.ums.collect.CollectorFactory;
 import com.meridiantel.bss.ums.collect.FileCollector;
 import com.meridiantel.bss.ums.core.ControlTotals;
@@ -48,6 +49,7 @@ public class StreamProcessor {
     private RecordFilter filter;
     private FraudRule fraudRule;
     private AuditLogger auditLogger;
+    private BillingSinkFactory billingSinkFactory = new BillingSinkFactory();
 
     /** @return control totals of the files processed */
     public List processStream(StreamConfig cfg) {
@@ -75,7 +77,7 @@ public class StreamProcessor {
 
         OutputSet out = null;
         try {
-            out = OutputSet.open(dataDir, cfg);
+            out = OutputSet.open(dataDir, cfg, file.getName(), billingSinkFactory);
             Decoder decoder = decoderFactory.getDecoder(cfg.getType());
             List records = decoder.decode(file, cfg);
 
@@ -138,6 +140,7 @@ public class StreamProcessor {
                     out.reject.write(u, re);
                 }
             }
+            out.finish();
         } catch (Exception e) {
             log.error(cfg.getName() + ": error processing " + file.getName(), e);
             ct.status = "ERROR: " + e.getMessage();
@@ -178,4 +181,5 @@ public class StreamProcessor {
     public void setFilter(RecordFilter filter) { this.filter = filter; }
     public void setFraudRule(FraudRule fraudRule) { this.fraudRule = fraudRule; }
     public void setAuditLogger(AuditLogger auditLogger) { this.auditLogger = auditLogger; }
+    public void setBillingSinkFactory(BillingSinkFactory billingSinkFactory) { this.billingSinkFactory = billingSinkFactory; }
 }

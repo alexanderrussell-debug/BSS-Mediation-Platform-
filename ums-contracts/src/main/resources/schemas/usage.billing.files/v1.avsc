@@ -1,0 +1,36 @@
+{
+  "type" : "record",
+  "name" : "BillingFileEvent",
+  "namespace" : "com.meridiantel.bss.ums.avro",
+  "doc" : "Topic usage.billing.files: end of a file's postpaid records, written in the same Kafka transaction as its usage.billing records. Key: <sourceStream>/<sourceFile>.",
+  "fields" : [ {
+    "name" : "handoffId",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    }
+  }, {
+    "name" : "sourceStream",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    }
+  }, {
+    "name" : "sourceFile",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    }
+  }, {
+    "name" : "timezone",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    },
+    "doc" : "stream IANA time zone for UDR local timestamps"
+  }, {
+    "name" : "recordCount",
+    "type" : "int",
+    "doc" : "records published to usage.billing for this file"
+  } ]
+}

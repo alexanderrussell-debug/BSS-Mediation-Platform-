@@ -25,34 +25,39 @@ cid=
 cleanup() {
     [ -n "$cid" ] && docker rm -f "$cid" >/dev/null 2>&1
     compose logs --no-color decoder-svc > "$OUT.decoder-svc.log" 2>&1 || true
+    compose logs --no-color billcore-udr-adapter > "$OUT.billcore-udr-adapter.log" 2>&1 || true
     [ "${GM_KEEP:-0}" = 1 ] || compose down -v --remove-orphans >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 compose down -v --remove-orphans >/dev/null 2>&1 || true
 if [ "${GM_COMPOSE_BUILD:-1}" = 1 ]; then
-    compose build decoder-svc
+    compose build decoder-svc billcore-udr-adapter
 fi
 compose up -d --wait kafka
-compose up -d decoder-svc
+compose up -d decoder-svc billcore-udr-adapter
 
-echo "=== waiting for decoder-svc to create usage.raw / usage.rejected / usage.files"
+echo "=== waiting for decoder-svc and billcore-udr-adapter to create Kafka topics"
 i=0
 until [ "$(compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list 2>/dev/null \
-          | grep -cxE 'usage\.(raw|rejected|files)')" = 3 ]; do
+          | grep -cxE 'usage\.(raw|rejected|files|billing|billing\.files|billcore\.files)')" = 6 ]; do
     i=$((i + 1))
-    [ $i -le 60 ] || { echo "decoder-svc did not create its topics" >&2; compose logs decoder-svc >&2; exit 2; }
+    [ $i -le 60 ] || { echo "services did not create their topics" >&2; compose logs decoder-svc billcore-udr-adapter >&2; exit 2; }
     sleep 2
 done
 
-set -- -e UMS_DECODE_MODE=kafka -e UMS_DECODE_INBOX=/var/ums/decoder-inbox -e KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+set -- -e UMS_DECODE_MODE=kafka -e UMS_DECODE_INBOX=/var/ums/decoder-inbox -e UMS_BILLING_MODE=kafka -e KAFKA_BOOTSTRAP_SERVERS=kafka:9092
 for v in GM_FAKETIME GM_MODE GM_STREAMS; do
     eval "val=\${$v-}"
     [ -n "$val" ] && set -- "$@" -e "$v=$val"
 done
-cid=$(docker create --network "${PROJECT}_default" -v "${PROJECT}_decoder-inbox:/var/ums/decoder-inbox" "$@" \
+cid=$(docker create --network "${PROJECT}_default" \
+      -v "${PROJECT}_decoder-inbox:/var/ums/decoder-inbox" \
+      -v "${PROJECT}_billcore-output:/opt/ums/data/output/billing" "$@" \
       "$IMAGE" sh golden-master/container-run.sh run)
 docker cp "$IN/." "$cid:/opt/ums/data/input/"
 docker start -a "$cid"
 docker cp "$cid:/opt/ums/data/output" "$OUT/output"
+mkdir -p "$OUT/output/billing"
+docker cp "$cid:/opt/ums/data/output/billing/." "$OUT/output/billing/"
 docker cp "$cid:/opt/ums/data/audit" "$OUT/audit"

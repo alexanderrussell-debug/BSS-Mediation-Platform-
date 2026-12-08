@@ -1,0 +1,127 @@
+{
+  "type" : "record",
+  "name" : "UsageBillingEvent",
+  "namespace" : "com.meridiantel.bss.ums.avro",
+  "doc" : "Topic usage.billing: one postpaid record for BillCore UDR v2 output. Key: <sourceStream>/<sourceFile>.",
+  "fields" : [ {
+    "name" : "handoffId",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    },
+    "doc" : "id of the source input file batch"
+  }, {
+    "name" : "recordIndex",
+    "type" : "int",
+    "doc" : "0-based order of this record within the file's postpaid output"
+  }, {
+    "name" : "fileRecordCount",
+    "type" : "int",
+    "doc" : "total postpaid records in this file"
+  }, {
+    "name" : "record",
+    "type" : {
+      "type" : "record",
+      "name" : "BillingRecordData",
+      "doc" : "A postpaid UsageRecord ready for BillCore UDR v2 distribution.",
+      "fields" : [ {
+        "name" : "sourceStream",
+        "type" : {
+          "type" : "string",
+          "avro.java.string" : "String"
+        }
+      }, {
+        "name" : "sourceFile",
+        "type" : {
+          "type" : "string",
+          "avro.java.string" : "String"
+        }
+      }, {
+        "name" : "sourcePosition",
+        "type" : "int"
+      }, {
+        "name" : "recordType",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "accountNo",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "servedMsisdn",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "otherParty",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "startTime",
+        "type" : [ "null", {
+          "type" : "long",
+          "logicalType" : "timestamp-millis"
+        } ],
+        "default" : null
+      }, {
+        "name" : "durationSec",
+        "type" : "long",
+        "default" : 0
+      }, {
+        "name" : "volumeBytes",
+        "type" : "long",
+        "default" : 0
+      }, {
+        "name" : "zone",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "roaming",
+        "type" : "boolean",
+        "default" : false
+      }, {
+        "name" : "roamingPartner",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "tariffBand",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "ratePlan",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      }, {
+        "name" : "paymentType",
+        "type" : [ "null", {
+          "type" : "string",
+          "avro.java.string" : "String"
+        } ],
+        "default" : null
+      } ]
+    }
+  } ]
+}

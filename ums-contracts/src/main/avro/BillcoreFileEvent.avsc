@@ -1,0 +1,16 @@
+{
+  "type": "record",
+  "name": "BillcoreFileEvent",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "Topic usage.billcore.files: produced by billcore-udr-adapter after writing and atomically renaming a UDR v2 file (or skipping an empty file). Key: <sourceStream>/<sourceFile>.",
+  "fields": [
+    {"name": "handoffId", "type": "string"},
+    {"name": "sourceStream", "type": "string"},
+    {"name": "sourceFile", "type": "string"},
+    {"name": "fileSeq", "type": "long", "doc": "per-stream BillCore file sequence number allocated for this file"},
+    {"name": "outputFile", "type": ["null", "string"], "default": null, "doc": "UDR file name written (null when EMPTY or FAILED)"},
+    {"name": "recordCount", "type": "int", "doc": "detail records written to the UDR file"},
+    {"name": "status", "type": {"type": "enum", "name": "BillcoreStatus", "symbols": ["WRITTEN", "EMPTY", "FAILED"]}},
+    {"name": "error", "type": ["null", "string"], "default": null, "doc": "FAILED only: why the UDR file could not be written"}
+  ]
+}

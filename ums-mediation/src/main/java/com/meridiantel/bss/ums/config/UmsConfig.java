@@ -10,6 +10,8 @@ import org.springframework.core.env.Environment;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 import com.meridiantel.bss.ums.audit.AuditLogger;
+import com.meridiantel.bss.ums.billingsvc.BillingSinkFactory;
+import com.meridiantel.bss.ums.billingsvc.KafkaBillingSinkFactory;
 import com.meridiantel.bss.ums.collect.CollectorFactory;
 import com.meridiantel.bss.ums.core.StreamConfig;
 import com.meridiantel.bss.ums.core.StreamConfigLoader;
@@ -128,11 +130,22 @@ public class UmsConfig {
         return a;
     }
 
+    /** ums.billing.mode=local (default): in-process BillingUdrWriter; kafka: billcore-udr-adapter. */
+    @Bean
+    public BillingSinkFactory billingSinkFactory(UmsProperties p) {
+        UmsProperties.Billing b = p.billing();
+        if (b == null || b.mode() == UmsProperties.BillingMode.LOCAL) {
+            return new BillingSinkFactory();
+        }
+        return new KafkaBillingSinkFactory(b.kafka().bootstrapServers(), b.timeout());
+    }
+
     @Bean
     public StreamProcessor streamProcessor(UmsProperties p, CollectorFactory collectorFactory,
             DecoderFactory decoderFactory, RecordValidator validator, RecordNormalizer normalizer,
             DuplicateChecker duplicateChecker, PartialCdrAggregator aggregator, RecordEnricher enricher,
-            RecordFilter filter, FraudRule fraudRule, AuditLogger auditLogger) {
+            RecordFilter filter, FraudRule fraudRule, AuditLogger auditLogger,
+            BillingSinkFactory billingSinkFactory) {
         StreamProcessor s = new StreamProcessor();
         s.setDataDir(p.dataDir());
         s.setArchiveEnabled(p.archive().enabled());
@@ -146,6 +159,7 @@ public class UmsConfig {
         s.setFilter(filter);
         s.setFraudRule(fraudRule);
         s.setAuditLogger(auditLogger);
+        s.setBillingSinkFactory(billingSinkFactory);
         return s;
     }
 
