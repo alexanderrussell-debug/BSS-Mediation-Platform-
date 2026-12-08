@@ -2,11 +2,12 @@ package com.meridiantel.bss.ums.util;
 
 import java.io.File;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class FileUtil {
 
-    private static final Logger log = Logger.getLogger(FileUtil.class);
+    private static final Logger log = LoggerFactory.getLogger(FileUtil.class);
 
     public static void ensureDir(String path) {
         File d = new File(path);

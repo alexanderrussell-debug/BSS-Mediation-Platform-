@@ -4,7 +4,8 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.meridiantel.bss.ums.audit.AuditLogger;
 import com.meridiantel.bss.ums.collect.CollectorFactory;
@@ -32,7 +33,7 @@ import com.meridiantel.bss.ums.util.FileUtil;
  */
 public class StreamProcessor {
 
-    private static final Logger log = Logger.getLogger(StreamProcessor.class);
+    private static final Logger log = LoggerFactory.getLogger(StreamProcessor.class);
 
     private String dataDir;
     private boolean archiveEnabled = true;
@@ -93,6 +94,8 @@ public class StreamProcessor {
                     if (UmsConstants.RT_DATA.equals(u.getRecordType())) {
                         UsageRecord session = aggregator.add(u);
                         if (session == null) {
+                            // held in pending.ser: a repeat of this partial is a duplicate
+                            duplicateChecker.markProcessed(u);
                             ct.held++;
                             continue;
                         }
@@ -100,6 +103,13 @@ public class StreamProcessor {
                     }
 
                     enricher.enrich(u, cfg);
+
+                    // UMS-301: only records that survive enrichment are registered, so R10/R20
+                    // rejects can be recycled
+                    if (!duplicateChecker.markProcessed(u)) {
+                        ct.duplicates++;
+                        continue;
+                    }
 
                     String reason = filter.filter(u);
                     if (reason != null) {

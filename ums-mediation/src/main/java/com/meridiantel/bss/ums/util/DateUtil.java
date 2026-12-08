@@ -11,20 +11,22 @@ import java.util.TimeZone;
 /**
  * Date parsing/formatting with a format cache "for performance" (UMS-188, 2013:
  * creating SimpleDateFormat per record was 8% of CPU on the old SPARC boxes).
+ * <p>
+ * The cache is per thread and keyed on pattern AND time zone: a {@link SimpleDateFormat} is never
+ * shared between threads (UMS-433) and its zone is fixed at creation (RA-2025-007). Parsing and
+ * formatting semantics are exactly those of a non-lenient SimpleDateFormat, as before.
  */
 public class DateUtil {
 
-    private static Map formatCache = new HashMap();
+    private static final ThreadLocal<Map<String, SimpleDateFormat>> FORMATS = ThreadLocal.withInitial(HashMap::new);
 
     private static SimpleDateFormat getFormat(String pattern, String tz) {
-        SimpleDateFormat f = (SimpleDateFormat) formatCache.get(pattern);
-        if (f == null) {
-            f = new SimpleDateFormat(pattern);
+        return FORMATS.get().computeIfAbsent(pattern + '\u0000' + tz, k -> {
+            SimpleDateFormat f = new SimpleDateFormat(pattern);
             f.setLenient(false);
-            formatCache.put(pattern, f);
-        }
-        f.setTimeZone(TimeZone.getTimeZone(tz));
-        return f;
+            f.setTimeZone(TimeZone.getTimeZone(tz));
+            return f;
+        });
     }
 
     public static Date parse(String s, String pattern, String tz) throws ParseException {

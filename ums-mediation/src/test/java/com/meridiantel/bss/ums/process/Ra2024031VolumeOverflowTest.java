@@ -1,17 +1,17 @@
 package com.meridiantel.bss.ums.process;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.experimental.categories.Category;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
 import com.meridiantel.bss.ums.RegressionTests;
 import com.meridiantel.bss.ums.core.StreamConfig;
@@ -27,21 +27,21 @@ import com.meridiantel.bss.ums.TestDirs;
  * overflows past {@link Integer#MAX_VALUE} (~2 GB). Charging id 10002 from the sample generator
  * has three partials totalling 2400 MB. Fails until the aggregator sums into a {@code long}.
  */
-@Category(RegressionTests.class)
+@Tag(RegressionTests.TAG)
 public class Ra2024031VolumeOverflowTest {
 
     private static final long MB = 1024L * 1024L;
 
     private File dataDir;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         dataDir = new File(System.getProperty("java.io.tmpdir"), "ums-ra2024031-" + System.nanoTime());
         dataDir.mkdirs();
         new SampleCdrGenerator(dataDir.getPath()).generateAll();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         TestDirs.delete(dataDir);
     }
@@ -49,13 +49,13 @@ public class Ra2024031VolumeOverflowTest {
     @Test
     public void testStitchedVolumeOfChargingId10002IsTheTrueSum() throws Exception {
         List partials = decodePartials("10002");
-        assertEquals("charging id 10002 partials in sample PGW file", 3, partials.size());
+        assertEquals(3, partials.size(), "charging id 10002 partials in sample PGW file");
 
         long expected = 0;
         for (int i = 0; i < partials.size(); i++) {
             expected += ((UsageRecord) partials.get(i)).getVolumeBytes();
         }
-        assertEquals("sample data: 10002 totals 2400 MB", 2400L * MB, expected);
+        assertEquals(2400L * MB, expected, "sample data: 10002 totals 2400 MB");
 
         PartialCdrAggregator agg = new PartialCdrAggregator();
         UsageRecord session = null;
@@ -63,13 +63,12 @@ public class Ra2024031VolumeOverflowTest {
             UsageRecord p = (UsageRecord) partials.get(i);
             session = agg.add(p);
             if (i < partials.size() - 1) {
-                assertNull("partial " + p.getPartialSeq() + " must be held", session);
+                assertNull(session, "partial " + p.getPartialSeq() + " must be held");
             }
         }
-        assertNotNull("final partial must release the session", session);
+        assertNotNull(session, "final partial must release the session");
         assertEquals(3, session.getPartialCount());
-        assertEquals("RA-2024-031: stitched volumeBytes for charging id 10002 (int overflow in PartialCdrAggregator)",
-                expected, session.getVolumeBytes());
+        assertEquals(expected, session.getVolumeBytes(), "RA-2024-031: stitched volumeBytes for charging id 10002 (int overflow in PartialCdrAggregator)");
     }
 
     private List decodePartials(String chargingId) throws Exception {

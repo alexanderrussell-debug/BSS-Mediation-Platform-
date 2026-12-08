@@ -1,14 +1,14 @@
 package com.meridiantel.bss.ums.engine;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import com.meridiantel.bss.ums.audit.AuditLogger;
 import com.meridiantel.bss.ums.collect.CollectorFactory;
@@ -38,7 +38,7 @@ public class StreamProcessorIntegrationTest {
     private StreamProcessor processor;
     private List streams;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         dataDir = new File(System.getProperty("java.io.tmpdir"), "ums-it-" + System.currentTimeMillis());
         dataDir.mkdirs();
@@ -103,14 +103,14 @@ public class StreamProcessorIntegrationTest {
         for (int i = 0; i < streams.size(); i++) {
             all.addAll(processor.processStream((StreamConfig) streams.get(i)));
         }
-        assertTrue("no files processed", all.size() >= 5);
+        assertTrue(all.size() >= 5, "no files processed");
         for (int i = 0; i < all.size(); i++) {
             ControlTotals ct = (ControlTotals) all.get(i);
-            assertTrue(ct.toString(), ct.isBalanced());
-            assertTrue(ct.toString(), "OK".equals(ct.status));
-            assertTrue(ct.toString(), ct.input > 0);
+            assertTrue(ct.isBalanced(), ct.toString());
+            assertTrue("OK".equals(ct.status), ct.toString());
+            assertTrue(ct.input > 0, ct.toString());
         }
         String[] billing = new File(dataDir, "output/billing").list();
-        assertTrue("billing files written", billing != null && billing.length >= 4);
+        assertTrue(billing != null && billing.length >= 4, "billing files written");
     }
 }

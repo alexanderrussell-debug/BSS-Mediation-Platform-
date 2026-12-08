@@ -1,8 +1,8 @@
 package com.meridiantel.bss.ums.decode;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -12,10 +12,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.TimeZone;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.experimental.categories.Category;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 
 import com.meridiantel.bss.ums.RegressionTests;
 import com.meridiantel.bss.ums.TestDirs;
@@ -36,19 +36,20 @@ import com.meridiantel.bss.ums.tools.SampleCdrGenerator;
  * Expected instant is computed from each record's own BER answer time and offset, so the test does
  * not depend on the generator's clock. Fails until the decoder honours the record offset.
  */
-@Category(RegressionTests.class)
+@Tag(RegressionTests.TAG)
+@Tag(RegressionTests.KNOWN_DEFECT_TAG)
 public class Ra2025007MscOffsetTest {
 
     private File dataDir;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         dataDir = new File(System.getProperty("java.io.tmpdir"), "ums-ra2025007-msc-" + System.nanoTime());
         dataDir.mkdirs();
         new SampleCdrGenerator(dataDir.getPath()).generateAll();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         TestDirs.delete(dataDir);
     }
@@ -68,9 +69,9 @@ public class Ra2025007MscOffsetTest {
         StringBuffer wrong = new StringBuffer();
         for (int i = 0; i < records.size(); i++) {
             UsageRecord u = (UsageRecord) records.get(i);
-            assertNull("decode error in record " + u.getSourcePosition(), u.getExtra().get("DECODE_ERROR"));
+            assertNull(u.getExtra().get("DECODE_ERROR"), "decode error in record " + u.getSourcePosition());
             String bcd = answerTimeWithOffset(u.getRawData());
-            assertNotNull("answer time tag 0x84 in record " + u.getSourcePosition(), bcd);
+            assertNotNull(bcd, "answer time tag 0x84 in record " + u.getSourcePosition());
             if (bcd.endsWith("+0800")) makassar++;
             Date expected = utcOf(bcd);
             if (!expected.equals(u.getStartTime())) {
@@ -79,10 +80,10 @@ public class Ra2025007MscOffsetTest {
                         .append(u.getStartTime() == null ? "null" : iso(u.getStartTime()));
             }
         }
-        assertEquals("sample data: records on MSC_ID", 5, records.size());
-        assertEquals("sample data: Makassar (+0800) records on MSC_ID", 2, makassar);
-        assertEquals("RA-2025-007: MSC answer time decoded in stream zone, record offset ignored:" + wrong, "",
-                wrong.toString());
+        assertEquals(5, records.size(), "sample data: records on MSC_ID");
+        assertEquals(2, makassar, "sample data: Makassar (+0800) records on MSC_ID");
+        assertEquals("", wrong.toString(),
+                "RA-2025-007: MSC answer time decoded in stream zone, record offset ignored:" + wrong);
     }
 
     /** "yyMMddHHmmss+hhmm" from the record's 0x84 TimeStamp, read from the raw body. */

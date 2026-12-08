@@ -1,8 +1,8 @@
 package com.meridiantel.bss.ums.process;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
@@ -16,10 +16,10 @@ import java.io.InputStreamReader;
 import java.util.List;
 import java.util.Properties;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.experimental.categories.Category;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
 import com.meridiantel.bss.ums.RegressionTests;
 import com.meridiantel.bss.ums.TestDirs;
@@ -50,21 +50,21 @@ import com.meridiantel.bss.ums.tools.SampleCdrGenerator;
  * <p>
  * Wired by hand like {@code StreamProcessorIntegrationTest}.
  */
-@Category(RegressionTests.class)
+@Tag(RegressionTests.TAG)
 public class Ums301RecycledRejectsTest {
 
     private static final String NEW_SUBSCRIBER = "6591999999";
 
     private File dataDir;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         dataDir = new File(System.getProperty("java.io.tmpdir"), "ums-ums301-" + System.nanoTime());
         dataDir.mkdirs();
         new SampleCdrGenerator(dataDir.getPath()).generateAll();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         TestDirs.delete(dataDir);
     }
@@ -74,11 +74,11 @@ public class Ums301RecycledRejectsTest {
         // day 1: subscriber not in the nightly extract yet
         StreamConfig msc = mscSgConfig();
         List day1 = processor(new File("refdata/subscribers.csv")).processStream(msc);
-        assertEquals("MSC_SG sample file processed", 1, day1.size());
+        assertEquals(1, day1.size(), "MSC_SG sample file processed");
 
         String rejectLine = findReject("R10", NEW_SUBSCRIBER);
-        assertNotNull("precondition: R10 reject for " + NEW_SUBSCRIBER + " in day-1 reject file", rejectLine);
-        assertTrue("precondition: day-1 dedup state written", new File(dataDir, "state/dedup.ser").exists());
+        assertNotNull(rejectLine, "precondition: R10 reject for " + NEW_SUBSCRIBER + " in day-1 reject file");
+        assertTrue(new File(dataDir, "state/dedup.ser").exists(), "precondition: day-1 dedup state written");
 
         // nightly: subscriber now in the extract, UMS restarted; only dedup.ser survives
         File subs = new File(dataDir, "subscribers_day2.csv");
@@ -94,13 +94,13 @@ public class Ums301RecycledRejectsTest {
         writeBytes(new File(in, "CDR_MSC_SG01_RECYCLE_R10_0001.ber"), berRecord(rejectRaw(rejectLine)));
 
         List day2 = processor(subs).processStream(msc);
-        assertEquals("recycled file processed", 1, day2.size());
+        assertEquals(1, day2.size(), "recycled file processed");
         ControlTotals ct = (ControlTotals) day2.get(0);
 
         boolean billed = billingContains(NEW_SUBSCRIBER);
-        assertTrue("UMS-301: recycled R10 record for " + NEW_SUBSCRIBER + " must be written to billing, but control totals were ["
-                + ct + "] - the dedup key was registered before enrichment rejected the original record", billed);
-        assertEquals("UMS-301: recycled record counted as duplicate", 0, ct.duplicates);
+        assertTrue(billed, "UMS-301: recycled R10 record for " + NEW_SUBSCRIBER + " must be written to billing, but control totals were ["
+                + ct + "] - the dedup key was registered before enrichment rejected the original record");
+        assertEquals(0, ct.duplicates, "UMS-301: recycled record counted as duplicate");
         assertEquals(1, ct.written);
     }
 

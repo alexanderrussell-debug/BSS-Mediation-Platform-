@@ -1,10 +1,14 @@
 package com.meridiantel.bss.ums.output;
 
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 import com.meridiantel.bss.ums.core.StreamConfig;
@@ -48,13 +52,13 @@ public class OutputSet {
         f.getParentFile().mkdirs();
         long seq = 0;
         if (f.exists()) {
-            BufferedReader r = new BufferedReader(new FileReader(f));
+            BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.ISO_8859_1));
             String s = r.readLine();
             r.close();
             if (s != null) seq = Long.parseLong(s.trim());
         }
         seq++;
-        FileWriter w = new FileWriter(f);
+        Writer w = new OutputStreamWriter(new FileOutputStream(f), StandardCharsets.ISO_8859_1);
         w.write(String.valueOf(seq));
         w.close();
         return seq;

@@ -2,8 +2,10 @@ package com.meridiantel.bss.ums.decode;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.StringTokenizer;
@@ -23,7 +25,7 @@ public class SmscPipeDecoder implements Decoder {
 
     public List decode(File file, StreamConfig cfg) throws IOException {
         List result = new ArrayList();
-        BufferedReader br = new BufferedReader(new FileReader(file));
+        BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(file), StandardCharsets.ISO_8859_1));
         try {
             String line;
             int pos = 0;

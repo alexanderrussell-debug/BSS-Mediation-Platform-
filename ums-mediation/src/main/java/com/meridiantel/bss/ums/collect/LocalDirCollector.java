@@ -5,7 +5,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.meridiantel.bss.ums.core.StreamConfig;
 import com.meridiantel.bss.ums.util.FileUtil;
@@ -16,7 +17,7 @@ import com.meridiantel.bss.ums.util.FileUtil;
  */
 public class LocalDirCollector implements FileCollector {
 
-    private static final Logger log = Logger.getLogger(LocalDirCollector.class);
+    private static final Logger log = LoggerFactory.getLogger(LocalDirCollector.class);
 
     public List collect(StreamConfig cfg, String workDir) {
         List result = new ArrayList();

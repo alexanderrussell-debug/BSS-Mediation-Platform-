@@ -1,7 +1,7 @@
 package com.meridiantel.bss.ums.util;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -12,8 +12,8 @@ import java.util.TimeZone;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicLong;
 
-import org.junit.Test;
-import org.junit.experimental.categories.Category;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
 import com.meridiantel.bss.ums.RegressionTests;
 
@@ -30,7 +30,7 @@ import com.meridiantel.bss.ums.RegressionTests;
  * essentially every run; on a single CPU it may (rarely) pass on broken code. It can never fail
  * on a correct (thread-safe) implementation.
  */
-@Category(RegressionTests.class)
+@Tag(RegressionTests.TAG)
 public class Ums433DateUtilConcurrencyTest {
 
     private static final String PATTERN = "yyyyMMddHHmmss";
@@ -91,11 +91,11 @@ public class Ums433DateUtilConcurrencyTest {
         for (int i = 0; i < threads.size(); i++) {
             Thread th = (Thread) threads.get(i);
             th.join(120000L);
-            assertFalse("UMS-433: worker " + th.getName() + " did not finish within 120 s", th.isAlive());
+            assertFalse(th.isAlive(), "UMS-433: worker " + th.getName() + " did not finish within 120 s");
         }
 
-        assertEquals("UMS-433: " + failures.get() + " of " + (2L * THREADS * ITERATIONS)
+        assertEquals(0L, failures.get(), "UMS-433: " + failures.get() + " of " + (2L * THREADS * ITERATIONS)
                 + " concurrent DateUtil calls returned a wrong result or threw (shared SimpleDateFormat). First failures: "
-                + samples, 0L, failures.get());
+                + samples);
     }
 }

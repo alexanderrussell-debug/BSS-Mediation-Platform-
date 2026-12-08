@@ -1,6 +1,6 @@
 package com.meridiantel.bss.ums.util;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -9,8 +9,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import org.junit.Test;
-import org.junit.experimental.categories.Category;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
 import com.meridiantel.bss.ums.RegressionTests;
 
@@ -29,7 +29,7 @@ import com.meridiantel.bss.ums.RegressionTests;
  * exact interleaving on every run. A thread-safe implementation is unaffected (and if it locks,
  * the hand-off simply times out and the test still passes).
  */
-@Category(RegressionTests.class)
+@Tag(RegressionTests.TAG)
 public class Ra2025007TimezoneBleedTest {
 
     private static final String PATTERN = "yyyyMMddHHmm";
@@ -93,9 +93,9 @@ public class Ra2025007TimezoneBleedTest {
             throw new AssertionError("formatter thread failed: " + error.get());
         }
 
-        assertEquals("Jakarta thread", expected(JAKARTA), jakartaResult.get());
-        assertEquals("RA-2025-007: Makassar time rendered with the zone another thread set on the shared cached "
-                + "SimpleDateFormat (Jakarta = " + expected(JAKARTA) + ")", expected(MAKASSAR), makassarResult.get());
+        assertEquals(expected(JAKARTA), jakartaResult.get(), "Jakarta thread");
+        assertEquals(expected(MAKASSAR), makassarResult.get(), "RA-2025-007: Makassar time rendered with the zone another thread set on the shared cached "
+                + "SimpleDateFormat (Jakarta = " + expected(JAKARTA) + ")");
     }
 
     private static String expected(String tz) {

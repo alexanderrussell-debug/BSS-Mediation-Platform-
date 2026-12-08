@@ -9,7 +9,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.meridiantel.bss.ums.core.StreamConfig;
 import com.meridiantel.bss.ums.core.UmsConstants;
@@ -35,7 +36,7 @@ import com.meridiantel.bss.ums.util.DateUtil;
  */
 public class MscBerDecoder implements Decoder {
 
-    private static final Logger log = Logger.getLogger(MscBerDecoder.class);
+    private static final Logger log = LoggerFactory.getLogger(MscBerDecoder.class);
 
     public List decode(File file, StreamConfig cfg) throws IOException {
         List result = new ArrayList();

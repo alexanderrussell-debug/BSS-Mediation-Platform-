@@ -4,7 +4,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.meridiantel.bss.ums.core.ControlTotals;
 import com.meridiantel.bss.ums.core.StreamConfig;
@@ -16,7 +17,7 @@ import com.meridiantel.bss.ums.core.StreamConfigLoader;
  */
 public class MediationEngine {
 
-    private static final Logger log = Logger.getLogger(MediationEngine.class);
+    private static final Logger log = LoggerFactory.getLogger(MediationEngine.class);
 
     private StreamConfigLoader streamConfigLoader;
     private StreamProcessor streamProcessor;

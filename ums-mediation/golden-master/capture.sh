@@ -10,7 +10,7 @@
 #                 require GoldenDiff to report IDENTICAL every time (reproducibility check)
 #
 # Env: GM_IMAGE (ums-golden), GM_BUILD_IMAGE / GM_RUNTIME_IMAGE (base image overrides, e.g.
-# mirror.gcr.io/library/maven:3.6.3-jdk-8), GM_MAVEN_MIRROR (Maven Central mirror URL),
+# mirror.gcr.io/library/maven:3.9-eclipse-temurin-21), GM_MAVEN_MIRROR (Maven Central mirror URL),
 # GM_FAKETIME, GM_MODE (serial only for goldens), GM_STREAMS.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
