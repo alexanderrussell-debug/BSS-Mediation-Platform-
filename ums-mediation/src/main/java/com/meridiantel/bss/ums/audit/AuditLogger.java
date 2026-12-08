@@ -1,10 +1,14 @@
 package com.meridiantel.bss.ums.audit;
 
 import java.io.File;
-import java.io.FileWriter;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.meridiantel.bss.ums.core.ControlTotals;
 import com.meridiantel.bss.ums.util.DateUtil;
@@ -14,7 +18,7 @@ import com.meridiantel.bss.ums.util.DateUtil;
  */
 public class AuditLogger {
 
-    private static final Logger log = Logger.getLogger(AuditLogger.class);
+    private static final Logger log = LoggerFactory.getLogger(AuditLogger.class);
 
     private String auditDir;
 
@@ -24,7 +28,7 @@ public class AuditLogger {
         File f = new File(dir, "control_totals_" + DateUtil.today() + ".csv");
         boolean newFile = !f.exists();
         try {
-            FileWriter w = new FileWriter(f, true);
+            Writer w = new OutputStreamWriter(new FileOutputStream(f, true), StandardCharsets.ISO_8859_1);
             if (newFile) {
                 w.write("STREAM,FILE,INPUT,REJECTED,DUPLICATES,FILTERED,HELD,WRITTEN,FRAUD,DURATION_SEC,VOLUME_BYTES,ELAPSED_MS,BALANCED,STATUS\n");
             }

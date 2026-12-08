@@ -7,16 +7,20 @@ public class StreamConfig {
 
     private String name;
     private String type;
-    private String collector;   // LOCAL or FTP
+    private String collector;   // LOCAL or SFTP
     private String inputDir;
     private String filePattern;
     private String timezone;
     private String country;
-    private String ftpHost;
-    private int ftpPort = 21;
-    private String ftpUser;
-    private String ftpPassword;
-    private String ftpRemoteDir;
+    private String sftpHost;
+    private int sftpPort = 22;
+    private String sftpUser;
+    private String sftpPassword;
+    private String sftpPasswordFile;
+    private String sftpPrivateKey;
+    private String sftpKnownHosts;
+    private boolean sftpStrictHostKeyChecking = true;
+    private String sftpRemoteDir;
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
@@ -32,16 +36,24 @@ public class StreamConfig {
     public void setTimezone(String timezone) { this.timezone = timezone; }
     public String getCountry() { return country; }
     public void setCountry(String country) { this.country = country; }
-    public String getFtpHost() { return ftpHost; }
-    public void setFtpHost(String ftpHost) { this.ftpHost = ftpHost; }
-    public int getFtpPort() { return ftpPort; }
-    public void setFtpPort(int ftpPort) { this.ftpPort = ftpPort; }
-    public String getFtpUser() { return ftpUser; }
-    public void setFtpUser(String ftpUser) { this.ftpUser = ftpUser; }
-    public String getFtpPassword() { return ftpPassword; }
-    public void setFtpPassword(String ftpPassword) { this.ftpPassword = ftpPassword; }
-    public String getFtpRemoteDir() { return ftpRemoteDir; }
-    public void setFtpRemoteDir(String ftpRemoteDir) { this.ftpRemoteDir = ftpRemoteDir; }
+    public String getSftpHost() { return sftpHost; }
+    public void setSftpHost(String sftpHost) { this.sftpHost = sftpHost; }
+    public int getSftpPort() { return sftpPort; }
+    public void setSftpPort(int sftpPort) { this.sftpPort = sftpPort; }
+    public String getSftpUser() { return sftpUser; }
+    public void setSftpUser(String sftpUser) { this.sftpUser = sftpUser; }
+    public String getSftpPassword() { return sftpPassword; }
+    public void setSftpPassword(String sftpPassword) { this.sftpPassword = sftpPassword; }
+    public String getSftpPasswordFile() { return sftpPasswordFile; }
+    public void setSftpPasswordFile(String sftpPasswordFile) { this.sftpPasswordFile = sftpPasswordFile; }
+    public String getSftpPrivateKey() { return sftpPrivateKey; }
+    public void setSftpPrivateKey(String sftpPrivateKey) { this.sftpPrivateKey = sftpPrivateKey; }
+    public String getSftpKnownHosts() { return sftpKnownHosts; }
+    public void setSftpKnownHosts(String sftpKnownHosts) { this.sftpKnownHosts = sftpKnownHosts; }
+    public boolean isSftpStrictHostKeyChecking() { return sftpStrictHostKeyChecking; }
+    public void setSftpStrictHostKeyChecking(boolean b) { this.sftpStrictHostKeyChecking = b; }
+    public String getSftpRemoteDir() { return sftpRemoteDir; }
+    public void setSftpRemoteDir(String sftpRemoteDir) { this.sftpRemoteDir = sftpRemoteDir; }
 
     public String toString() {
         return "Stream[" + name + " " + type + " " + collector + " " + inputDir + " tz=" + timezone + "]";

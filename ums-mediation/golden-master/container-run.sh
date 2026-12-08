@@ -23,7 +23,7 @@ faked() {
 run() {
     case "$GM_MODE" in
       serial)
-        # conf/ums.properties is the supported production override file (see ums-context.xml);
+        # conf/ums.properties is the supported production override file (see README "Configuration");
         # only ums.streams is overridden, so each stream runs alone with its normal config.
         mkdir -p conf
         for s in $(echo "$GM_STREAMS" | tr ',' ' '); do

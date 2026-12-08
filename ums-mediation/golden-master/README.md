@@ -6,11 +6,12 @@ what production does today.
 
 ```
 golden-master/
-  Dockerfile.golden       ../Dockerfile + libfaketime (build: maven:3.6.3-jdk-8, runtime: JRE 8)
+  Dockerfile.golden       ../Dockerfile + libfaketime (build: maven:3.9-eclipse-temurin-21, runtime: JRE 21;
+                          the goldens were captured from UMS 5.2.1 on JRE 8 with the previous revision)
   container-run.sh        in-container driver: gen-samples / run-once under the frozen clock
   capture.sh              build image, capture, write golden/ (+ optional --verify N)
   compare.sh              run an implementation under test on golden/input and GoldenDiff it
-  runners/legacy-docker.sh  runner for today's UMS (the ums-golden image)
+  runners/legacy-docker.sh  runner for the ums-golden image (the current code)
   GoldenDiff.java         field-by-field comparator (Java 7, compiled + unit-tested by mvn test)
   GoldenDiffTest.java     unit tests for the comparator
   golden/
@@ -50,13 +51,26 @@ git add golden-master/golden && git diff --cached --stat
 
 Recapture only when the *legacy* behaviour is meant to change; review the golden diff like code.
 Options (env): `GM_FAKETIME`, `GM_STREAMS`, `GM_IMAGE`, and when Docker Hub / Maven Central are
-rate limited `GM_BUILD_IMAGE=mirror.gcr.io/library/maven:3.6.3-jdk-8`,
-`GM_RUNTIME_IMAGE=mirror.gcr.io/library/eclipse-temurin:8-jre`,
+rate limited `GM_BUILD_IMAGE=mirror.gcr.io/library/maven:3.9-eclipse-temurin-21`,
+`GM_RUNTIME_IMAGE=mirror.gcr.io/library/eclipse-temurin:21-jre`,
 `GM_MAVEN_MIRROR=https://maven-central.storage-download.googleapis.com/maven2/`.
 
-Runtime image: `openjdk:8-jre` (used by `../Dockerfile`) is no longer published on Docker Hub, so
-`Dockerfile.golden` defaults to its successor `eclipse-temurin:8-jre`; override with
-`--build-arg RUNTIME_IMAGE=openjdk:8-jre` / `GM_RUNTIME_IMAGE` if your registry still has it.
+Do **not** recapture with the Java 21 build to make `compare.sh` pass: the goldens are the 5.2.1
+reference, and the 6.0 differences below are intended.
+
+## Java 21 / Spring Boot 3 (6.0) against the goldens
+
+`compare.sh` (serial) and three `GM_MODE=concurrent compare.sh` runs all report exactly the
+RA-2024-031 difference and nothing else (20 files, 74 records, 897 fields compared):
+
+| Where | Golden (5.2.1) | 6.0 |
+|---|---|---|
+| `UDR_PGW_SG_1.dat` / `DWH_PGW_SG_1.csv` | charging id 10002 missing | record `PGW_SG-4` (6591000007, 3 partials, 2,516,582,400 bytes = `0002457600` KB) present |
+| `UDR_PGW_SG_1.dat` trailer | count 2, duration 7200, volume 665600 KB, checksum 1548602164 | count 3, duration 16800, volume 3123200 KB, checksum 0012898035 |
+| control totals `PGW_SG01_..._0001.csv` | `FILTERED=1 WRITTEN=3 DURATION_SEC=7800 VOLUME_BYTES=702545920` | `FILTERED=0 WRITTEN=4 DURATION_SEC=17400 VOLUME_BYTES=3219128320` |
+
+Concurrent runs now match the golden: the `DateUtil` race is gone. The RA-2025-007 `START_UTC`
+offset for Makassar records (decoder, see below) is unchanged.
 
 ## Compare an implementation
 
@@ -115,12 +129,11 @@ behaviour instead.
 
 ## Regression tests (`-Pregression-tests`)
 
-Category `com.meridiantel.bss.ums.RegressionTests`; excluded from the default `mvn test`, run
-alone with `mvn test -Pregression-tests` or `docker build --target regression -f
-golden-master/Dockerfile.golden .`. **All four fail on the current code by design** and should
-pass once the new implementation fixes the defect.
+JUnit 5 tag `regression` (`com.meridiantel.bss.ums.RegressionTests.TAG`); part of the default
+`mvn test` since 6.0, run alone with `mvn test -Pregression-tests` or `docker build --target
+regression -f golden-master/Dockerfile.golden .`. All four failed on 5.2.1 and pass on 6.0.
 
-| Test | Ticket | Root cause | Failure today |
+| Test | Ticket | Root cause | Failure on 5.2.1 |
 |---|---|---|---|
 | `process.Ums301RecycledRejectsTest` | UMS-301 | dedup key registered before enrichment rejects R10 (dedup-before-enrich) | recycled record counted `dup=1`, not billed |
 | `util.Ums433DateUtilConcurrencyTest` | UMS-433 | shared cached `SimpleDateFormat` + per-call `setTimeZone` | ~50% of 800k concurrent parse/format calls wrong or throw (probabilistic) |

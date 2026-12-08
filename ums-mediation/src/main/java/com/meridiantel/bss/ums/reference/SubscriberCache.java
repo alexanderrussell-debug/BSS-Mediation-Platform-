@@ -1,11 +1,14 @@
 package com.meridiantel.bss.ums.reference;
 
 import java.io.BufferedReader;
-import java.io.FileReader;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.Hashtable;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Subscriber reference data from the nightly BSS extract (SUBSCRIBER_EXTRACT_yyyymmdd.csv,
@@ -18,14 +21,14 @@ import org.apache.log4j.Logger;
  */
 public class SubscriberCache {
 
-    private static final Logger log = Logger.getLogger(SubscriberCache.class);
+    private static final Logger log = LoggerFactory.getLogger(SubscriberCache.class);
 
     private String file;
     private Hashtable subscribers = new Hashtable();
 
     public void load() throws IOException {
         Hashtable tmp = new Hashtable();
-        BufferedReader br = new BufferedReader(new FileReader(file));
+        BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(file), StandardCharsets.ISO_8859_1));
         try {
             String line;
             while ((line = br.readLine()) != null) {

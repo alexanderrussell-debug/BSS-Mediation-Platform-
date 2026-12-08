@@ -2,10 +2,13 @@ package com.meridiantel.bss.ums.output;
 
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Base for all output files. Written as NAME.tmp, renamed on close so downstream
@@ -13,7 +16,7 @@ import org.apache.log4j.Logger;
  */
 public abstract class OutputFile {
 
-    protected final Logger log = Logger.getLogger(getClass());
+    protected final Logger log = LoggerFactory.getLogger(getClass());
 
     protected File tmp;
     protected File target;
@@ -24,7 +27,7 @@ public abstract class OutputFile {
         new File(dir).mkdirs();
         this.target = new File(dir, name);
         this.tmp = new File(dir, name + ".tmp");
-        this.w = new BufferedWriter(new FileWriter(tmp));
+        this.w = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(tmp), StandardCharsets.ISO_8859_1));
         writeHeader();
     }
 

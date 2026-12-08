@@ -1,7 +1,13 @@
 UMS - release history
 =====================
 
-5.2.x (current, maintenance only)
+6.0 (unreleased)
+  - Java 21, Spring Boot 3.5 (Java config, @Scheduled), SLF4J/Logback, JUnit 5, executable Boot JAR
+  - SFTP collector replaces FTP; credentials from environment variables (SEC-2023-118)
+  - Versioned state files, 5.2 dedup.ser / pending.ser migrated on first start (UMS-412)
+  - Fixes: UMS-301 recycled rejects, UMS-433 / RA-2025-007 DateUtil race, RA-2024-031 volume overflow
+
+5.2.x (maintenance only)
   - Dockerfile for dev/demo
   - Fraud thresholds externalised (not actually wired - see FraudRule)
 

@@ -8,10 +8,14 @@ import java.util.Hashtable;
  * Normalised usage record - the "UDR". One class for all streams; fields not
  * relevant to a stream stay null/0.
  *
- * NOTE: Serializable because pending partial CDRs are persisted with ObjectOutputStream.
- * No serialVersionUID - adding a field breaks pending.ser (UMS-412).
+ * Pending partial CDRs are persisted field by field by {@code state.UsageRecordCodec} (UMS-412):
+ * a new field must be added there too. Serializable ONLY so that pending.ser files written by
+ * UMS 5.2 and earlier (Java serialization) can be migrated once; the serialVersionUID is the
+ * value the JVM computed for the 5.2 class, so keep it.
  */
 public class UsageRecord implements Serializable {
+
+    private static final long serialVersionUID = 7311000903433512030L;
 
     // ---- source
     private String sourceStream;

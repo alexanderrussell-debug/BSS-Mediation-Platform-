@@ -1,13 +1,12 @@
-# Golden-master image for UMS 5.2.1: same build as ../Dockerfile, plus libfaketime so the sample
+# Golden-master image (Java 21 / Spring Boot build): same build as ../Dockerfile, plus libfaketime so the sample
 # generator's "yesterday" (SampleCdrGenerator uses Calendar.getInstance()) and every run timestamp
 # are pinned. Build context is ums-mediation/:
 #   docker build -f golden-master/Dockerfile.golden -t ums-golden .
 #
-# RUNTIME_IMAGE: the official openjdk:8-jre tag has been removed from Docker Hub, so the default is
-# its maintained successor eclipse-temurin:8-jre (same JRE 8 line). Pass
-# --build-arg RUNTIME_IMAGE=openjdk:8-jre if your registry still mirrors it.
-ARG BUILD_IMAGE=maven:3.6.3-jdk-8
-ARG RUNTIME_IMAGE=eclipse-temurin:8-jre
+# The goldens in golden/ were captured with UMS 5.2.1 on JRE 8 (git history of this file); this
+# image runs the current code under the same clock so compare.sh can diff it against them.
+ARG BUILD_IMAGE=maven:3.9-eclipse-temurin-21
+ARG RUNTIME_IMAGE=eclipse-temurin:21-jre
 
 FROM ${BUILD_IMAGE} AS build
 # optional Maven Central mirror (e.g. when Central is rate limited): --build-arg MAVEN_MIRROR=https://...
@@ -18,11 +17,11 @@ COPY pom.xml .
 COPY src ./src
 COPY refdata ./refdata
 COPY golden-master/*.java ./golden-master/
-# main build: all tests except the RegressionTests category (these must stay green)
+# main build: all tests, including the known-defect regression tests
 RUN mvn -B -q package
 
-# docker build --target regression ... runs ONLY the known-defect regression tests; it fails until
-# UMS-301 / UMS-433 / RA-2024-031 / RA-2025-007 are fixed.
+# docker build --target regression ... runs ONLY the known-defect regression tests
+# (UMS-301 / UMS-433 / RA-2024-031 / RA-2025-007).
 FROM build AS regression
 RUN mvn -B -Pregression-tests test
 
@@ -32,13 +31,13 @@ RUN apt-get update \
  && ln -s "$(dpkg -L libfaketime | grep '/libfaketime\.so\.1$' | head -1)" /usr/local/lib/libfaketime.so.1 \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt/ums
-COPY --from=build /src/target/ums-mediation-5.2.1-jar-with-dependencies.jar lib/
+COPY --from=build /src/target/ums-mediation-5.2.1.jar lib/
 COPY --from=build /src/target/test-classes/GoldenDiff*.class golden-master/classes/
 COPY refdata ./refdata
 COPY bin ./bin
 RUN chmod +x bin/ums.sh
 COPY golden-master/container-run.sh golden-master/
-# JAVA_HOME of the runtime image (bin/ums.sh defaults to the old /usr/java/jdk1.7.0_80 path)
+# JAVA_HOME of the runtime image
 RUN ln -s "$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")" /opt/jre && mkdir -p data/input
 ENV JAVA_HOME=/opt/jre \
     TZ=Asia/Singapore \

@@ -1,13 +1,13 @@
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import com.meridiantel.bss.ums.TestDirs;
 
@@ -22,7 +22,7 @@ public class GoldenDiffTest {
             + pad("internet", 20) + "20250614100000" + "00003600" + "%s" + pad("HOME", 12) + "N" + pad("", 12)
             + pad("PEAK", 7) + pad("POST5G_M", 10) + pad("PGW_SG-3", 24);
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         root = new File("target/golden-diff-test-" + System.nanoTime());
         golden = new File(root, "golden");
@@ -32,7 +32,7 @@ public class GoldenDiffTest {
                 "RECORD_TYPE,CHARGING_ID,SEQ\nPGW,10001,1\nPGW,10002,1\nPGW,10002,2\n");
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         TestDirs.delete(root);
     }
@@ -55,7 +55,7 @@ public class GoldenDiffTest {
     public void testOnlyRunTimestampsAndPathsAreNormalised() throws Exception {
         writeTree(actual, "20261208134501", "20261208", "0002457600", "987");
         GoldenDiff.Result r = GoldenDiff.compare(golden, actual);
-        assertTrue(r.diffs.toString(), r.identical());
+        assertTrue(r.identical(), r.diffs.toString());
         assertEquals(4, r.files);
     }
 
@@ -63,12 +63,12 @@ public class GoldenDiffTest {
     public void testFieldMismatchIsReportedWithRecordIdentifiers() throws Exception {
         writeTree(actual, "20250615100000", "20250615", "4293188608", "12");
         GoldenDiff.Result r = GoldenDiff.compare(golden, actual);
-        assertEquals(r.diffs.toString(), 2, r.fieldMismatches); // D VOLUME_KB + trailer VOLUME_KB
+        assertEquals(2, r.fieldMismatches, r.diffs.toString()); // D VOLUME_KB + trailer VOLUME_KB
         String d = r.diffs.get(0);
-        assertTrue(d, d.contains("output/billing/UDR_PGW_SG_1.dat D PGW_SG-3"));
-        assertTrue(d, d.contains("msisdn=6591000007"));
-        assertTrue(d, d.contains("chargingId=10002 seq=2"));
-        assertTrue(d, d.contains("VOLUME_KB: golden='0002457600' actual='4293188608'"));
+        assertTrue(d.contains("output/billing/UDR_PGW_SG_1.dat D PGW_SG-3"), d);
+        assertTrue(d.contains("msisdn=6591000007"), d);
+        assertTrue(d.contains("chargingId=10002 seq=2"), d);
+        assertTrue(d.contains("VOLUME_KB: golden='0002457600' actual='4293188608'"), d);
     }
 
     @Test
@@ -81,7 +81,7 @@ public class GoldenDiffTest {
         new File(actual, "output/reject/REJ_PGW_SG_20250615100000_1.txt").delete();
         write(new File(actual, "output/ocs/OCS_PGW_SG_20250615100000_1.txt"), "6591000007|DAT|20250614020000|3600|1|HOME\n");
         GoldenDiff.Result r = GoldenDiff.compare(golden, actual);
-        assertEquals(r.diffs.toString(), 1, r.missingRecords);
+        assertEquals(1, r.missingRecords, r.diffs.toString());
         assertEquals(1, r.extraRecords);
         assertEquals(1, r.missingFiles);
         assertEquals(1, r.extraFiles);

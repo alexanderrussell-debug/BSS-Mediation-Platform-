@@ -64,8 +64,35 @@ Indonesian subscriber calling `62…` has zone `INTL_ASEAN` but is rated domesti
 
 | File | Content |
 |---|---|
-| `state/dedup.ser` | `HashSet` of duplicate keys (all streams, never purged) |
-| `state/pending.ser` | `HashMap` charging id → partial records |
+| `state/dedup.ser` | Duplicate keys (all streams, never purged) |
+| `state/pending.ser` | stream + charging id → partial records |
 | `state/seq_<STREAM>.txt` | Last output file sequence number |
 
-If a `.ser` file can't be read (e.g. after a class change), UMS starts with empty state — see KNOWN_ISSUES.
+`dedup.ser` and `pending.ser` are written by `state.StateStore` (UMS-412), atomically via `NAME.tmp`:
+
+```
+"UMSSTATE"   8 bytes ASCII
+version      1 byte, currently 1
+kind         string "DEDUP" | "PENDING"
+payload      DEDUP:   int n, n x key string
+             PENDING: int sessions; per session: key string, int n, n x record
+                      record = int fields, fields x (name string, value string)
+crc32        8 bytes, over everything before it
+string       int byte length (-1 = null) + UTF-8 bytes
+```
+
+A record is stored as named fields (`state.UsageRecordCodec`): dates as epoch millis, `extra`
+entries as `extra.<KEY>`. Unknown field names are skipped and missing ones keep their default, so a
+new `UsageRecord` field does not invalidate `pending.ser`; bump `StateStore.VERSION` only for an
+incompatible payload change and keep reading the older version.
+
+Files in the 5.2 Java-serialization format are detected by their stream header (`0xACED`), read
+once with an `ObjectInputStream` restricted to the classes the old state used, rewritten in the new
+format and kept as `*.legacy`. A file that can't be read (corrupt, truncated, wrong kind, newer
+version) stops UMS at startup instead of silently dropping keys or unbilled partials.
+
+## Duplicate detection
+
+`DuplicateChecker.isDuplicate` only checks. The key is registered by `markProcessed` once the record
+is held as a partial or has passed enrichment, so a record rejected R10/R20 by enrichment can be
+recycled (UMS-301). Validation rejects (R00–R05) never reach the checker.

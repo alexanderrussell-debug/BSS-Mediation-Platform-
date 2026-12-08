@@ -1,70 +1,73 @@
 package com.meridiantel.bss.ums.process;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
+import java.io.IOException;
 import java.util.HashSet;
+import java.util.Set;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.meridiantel.bss.ums.core.UmsConstants;
 import com.meridiantel.bss.ums.core.UsageRecord;
+import com.meridiantel.bss.ums.state.DedupStateCodec;
+import com.meridiantel.bss.ums.state.StateStore;
 
 /**
  * Duplicate detection across all streams. Keys are kept in memory and saved to
- * state/dedup.ser after each file.
+ * state/dedup.ser (versioned {@link StateStore} format) after each file.
+ * <p>
+ * Two-phase (UMS-301): {@link #isDuplicate} only checks; {@link #markProcessed} registers the key
+ * once the record has passed enrichment (or is held as a partial). A record rejected by
+ * enrichment is never registered, so it can be recycled.
  *
  * TODO purge keys older than 90 days (UMS-355). Heap is 6 GB now because of this.
  */
 public class DuplicateChecker {
 
-    private static final Logger log = Logger.getLogger(DuplicateChecker.class);
+    private static final Logger log = LoggerFactory.getLogger(DuplicateChecker.class);
 
     private String stateFile;
-    private HashSet keys = new HashSet();
+    private Set<String> keys = new HashSet<>();
 
-    public synchronized void load() {
-        File f = new File(stateFile);
-        if (!f.exists()) {
+    public synchronized void load() throws IOException {
+        Set<String> loaded = store().load();
+        if (loaded == null) {
             log.info("No dedup state at " + stateFile + ", starting empty");
             return;
         }
-        try {
-            ObjectInputStream in = new ObjectInputStream(new BufferedInputStream(new FileInputStream(f)));
-            keys = (HashSet) in.readObject();
-            in.close();
-            log.info("Loaded " + keys.size() + " dedup keys");
-        } catch (Exception e) {
-            log.error("Could not read dedup state, STARTING EMPTY", e);
-            keys = new HashSet();
-        }
+        keys = loaded;
+        log.info("Loaded " + keys.size() + " dedup keys");
     }
 
     public synchronized void save() {
         try {
-            File f = new File(stateFile);
-            f.getParentFile().mkdirs();
-            ObjectOutputStream out = new ObjectOutputStream(new BufferedOutputStream(new FileOutputStream(f)));
-            out.writeObject(keys);
-            out.close();
+            store().save(keys);
         } catch (Exception e) {
             log.error("Could not save dedup state", e);
         }
     }
 
-    /** Registers the record and returns true if it was already seen. */
+    /** @return true if the record was already processed. Does not register it. */
     public synchronized boolean isDuplicate(UsageRecord u) {
         String k = key(u);
         if (keys.contains(k)) {
             log.debug("Duplicate: " + k);
             return true;
         }
-        keys.add(k);
         return false;
+    }
+
+    /**
+     * Registers the record as processed.
+     * @return false if it was already registered (a duplicate that raced past {@link #isDuplicate})
+     */
+    public synchronized boolean markProcessed(UsageRecord u) {
+        String k = key(u);
+        if (!keys.add(k)) {
+            log.debug("Duplicate: " + k);
+            return false;
+        }
+        return true;
     }
 
     protected String key(UsageRecord u) {
@@ -79,6 +82,10 @@ public class DuplicateChecker {
 
     public synchronized int size() {
         return keys.size();
+    }
+
+    private StateStore<Set<String>> store() {
+        return new StateStore<>(stateFile, new DedupStateCodec());
     }
 
     public void setStateFile(String stateFile) { this.stateFile = stateFile; }

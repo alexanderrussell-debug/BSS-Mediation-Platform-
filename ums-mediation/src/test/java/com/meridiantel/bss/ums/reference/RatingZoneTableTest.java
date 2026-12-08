@@ -1,16 +1,16 @@
 package com.meridiantel.bss.ums.reference;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class RatingZoneTableTest {
 
     private RatingZoneTable table;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         table = new RatingZoneTable();
         table.setFile("refdata/rating_zones.csv");
