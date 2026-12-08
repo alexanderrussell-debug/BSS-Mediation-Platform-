@@ -111,14 +111,14 @@ behaviour instead.
 |---|---|
 | RA-2024-031 | PGW charging id 10002 (6591000007, 3 partials, 2,516,582,400 bytes) is stitched with `int totalVolume`, overflows to -1,778,384,896 and is then dropped by `RecordFilter` as ZERO_USAGE: it is in no output file (`PGW_SG01_..._0001.csv` control totals: `FILTERED=1`). |
 | UMS-301 | The R10 reject for unknown subscriber 6591999999 (`REJ_MSC_SG_1.txt`, MSC_SG-9). Its dedup key is already in `dedup.ser`, so recycling it is swallowed; the recycle step itself is only covered by `Ums301RecycledRejectsTest`. |
-| RA-2025-007 | Makassar-switch records on MSC_ID (6281300000004/5, BER answer time `+0800`) are parsed in the stream zone Asia/Jakarta, so their `START_UTC` in DWH/OCS is 03:23/03:24 instead of 02:23/02:24 UTC. The cross-thread zone bleed of the shared `DateUtil` formatter is not in the serial goldens; see `Ra2025007TimezoneBleedTest`. |
+| RA-2025-007 | Makassar-switch records on MSC_ID (6281300000004/5, BER answer time `+0800`) are parsed in the stream zone Asia/Jakarta, so their `START_UTC` in DWH/OCS is 03:23/03:24 instead of 02:23/02:24 UTC. Root cause: `BerTlvReader.decodeTimestamp` drops the record offset (UMS-77) and `MscBerDecoder` parses in the stream zone; see `Ra2025007MscOffsetTest`. The cross-thread zone bleed of the shared `DateUtil` formatter is not in the serial goldens; see `Ra2025007TimezoneBleedTest`. |
 | UMS-433 | Not in the goldens (serial capture avoids the race). Visible with `GM_MODE=concurrent`. |
 
 ## Regression tests (`-Pregression-tests`)
 
 Category `com.meridiantel.bss.ums.RegressionTests`; excluded from the default `mvn test`, run
 alone with `mvn test -Pregression-tests` or `docker build --target regression -f
-golden-master/Dockerfile.golden .`. **All four fail on the current code by design** and should
+golden-master/Dockerfile.golden .`. **All five fail on the current code by design** and should
 pass once the new implementation fixes the defect.
 
 | Test | Ticket | Root cause | Failure today |
@@ -127,3 +127,4 @@ pass once the new implementation fixes the defect.
 | `util.Ums433DateUtilConcurrencyTest` | UMS-433 | shared cached `SimpleDateFormat` + per-call `setTimeZone` | ~50% of 800k concurrent parse/format calls wrong or throw (probabilistic) |
 | `process.Ra2024031VolumeOverflowTest` | RA-2024-031 | `int totalVolume` overflow in `PartialCdrAggregator` | expected 2516582400, got -1778384896 |
 | `util.Ra2025007TimezoneBleedTest` | RA-2025-007 | shared `SimpleDateFormat` keyed on pattern only: zone is last-writer-wins | Makassar 10:30 rendered as Jakarta 09:30 (deterministic interleaving) |
+| `decode.Ra2025007MscOffsetTest` | RA-2025-007 | `BerTlvReader.decodeTimestamp` discards the TimeStamp UTC offset (UMS-77) and `MscBerDecoder` parses in the stream zone (Asia/Jakarta) | Makassar `+0800` answer times decoded 1 h late (03:23 instead of 02:23 UTC) |
