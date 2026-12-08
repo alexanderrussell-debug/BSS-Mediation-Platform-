@@ -111,6 +111,21 @@ docker compose up -d --build kafka decoder-svc    # from the repository root
 docker compose run --rm ums                       # gen-samples + run-once in kafka mode
 ```
 
+## Fraud stage: in-process or fraud-svc
+
+`ums.fraud.mode=local` (default) screens records in-process with `FraudRule`, as before. With
+`ums.fraud.mode=kafka` (`UMS_FRAUD_MODE=kafka`) the records of a file that reach distribution are
+sent to [`fraud-svc`](../fraud-svc/README.md) on `usage.fraud.candidates` (one transaction per file)
+and UMS writes the FMS feed from the verdicts on `usage.fraud`, in record order, once fraud-svc has
+ended the file with `SCREENED` on `usage.fraud.files` (`ums.fraud.kafka.bootstrapServers`,
+`KAFKA_BOOTSTRAP_SERVERS`). If fraud-svc ends the file with `FAILED`, the file goes to `error/` at
+once; if it does not answer within `ums.fraud.timeout` (120s), the file goes to `error/` then.
+
+```bash
+docker compose up -d --build kafka decoder-svc fraud-svc
+docker compose run --rm -e UMS_FRAUD_MODE=kafka ums
+```
+
 ## SFTP collection
 
 `stream.<NAME>.collector=SFTP` pulls files from the network element over SFTP: list

@@ -1,0 +1,14 @@
+{
+  "type": "record",
+  "name": "FraudFileEvent",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "Topic usage.fraud.files: end of the screening of one file, written by fraud-svc in the Kafka transaction that consumes the file's last candidate (SCREENED) or the first candidate it cannot screen (FAILED). Key: <sourceStream>/<sourceFile>.",
+  "fields": [
+    {"name": "screeningId", "type": "string"},
+    {"name": "sourceStream", "type": "string"},
+    {"name": "sourceFile", "type": "string"},
+    {"name": "status", "type": {"type": "enum", "name": "ScreeningStatus", "symbols": ["SCREENED", "FAILED"]}},
+    {"name": "error", "type": ["null", "string"], "default": null, "doc": "FAILED only: why a candidate of the file could not be screened"},
+    {"name": "fileRecordCount", "type": "int", "doc": "fileRecordCount of the candidates (SCREENED: verdicts published to usage.fraud); 0 when FAILED on an undecodable candidate"}
+  ]
+}

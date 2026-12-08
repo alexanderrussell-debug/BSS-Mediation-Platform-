@@ -1,0 +1,45 @@
+{
+  "type" : "record",
+  "name" : "FraudVerdictEvent",
+  "namespace" : "com.meridiantel.bss.ums.avro",
+  "doc" : "Topic usage.fraud: fraud-svc's verdict on one usage.fraud.candidates record, written in the Kafka transaction that consumes the candidate. Key: <sourceStream>/<sourceFile>.",
+  "fields" : [ {
+    "name" : "screeningId",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    }
+  }, {
+    "name" : "recordIndex",
+    "type" : "int",
+    "doc" : "recordIndex of the candidate"
+  }, {
+    "name" : "fileRecordCount",
+    "type" : "int",
+    "doc" : "fileRecordCount of the candidate"
+  }, {
+    "name" : "sourceStream",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    }
+  }, {
+    "name" : "sourceFile",
+    "type" : {
+      "type" : "string",
+      "avro.java.string" : "String"
+    }
+  }, {
+    "name" : "suspicious",
+    "type" : "boolean",
+    "doc" : "FraudRule verdict"
+  }, {
+    "name" : "fmsRecord",
+    "type" : [ "null", {
+      "type" : "string",
+      "avro.java.string" : "String"
+    } ],
+    "doc" : "FMS fraud feed line (FmsFeedRecord), set when suspicious",
+    "default" : null
+  } ]
+}

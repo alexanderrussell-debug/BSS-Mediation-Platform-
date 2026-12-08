@@ -20,6 +20,8 @@ import com.meridiantel.bss.ums.decode.DecoderFactory;
 import com.meridiantel.bss.ums.output.OutputSet;
 import com.meridiantel.bss.ums.process.DuplicateChecker;
 import com.meridiantel.bss.ums.process.FraudRule;
+import com.meridiantel.bss.ums.process.FraudStage;
+import com.meridiantel.bss.ums.process.LocalFraudStage;
 import com.meridiantel.bss.ums.process.PartialCdrAggregator;
 import com.meridiantel.bss.ums.process.RecordEnricher;
 import com.meridiantel.bss.ums.process.RecordFilter;
@@ -46,7 +48,7 @@ public class StreamProcessor {
     private PartialCdrAggregator aggregator;
     private RecordEnricher enricher;
     private RecordFilter filter;
-    private FraudRule fraudRule;
+    private FraudStage fraudStage;
     private AuditLogger auditLogger;
 
     /** @return control totals of the files processed */
@@ -78,6 +80,7 @@ public class StreamProcessor {
             out = OutputSet.open(dataDir, cfg);
             Decoder decoder = decoderFactory.getDecoder(cfg.getType());
             List records = decoder.decode(file, cfg);
+            FraudStage.Screening fraud = fraudStage.open(cfg, file.getName(), out.fraud, ct);
 
             for (int i = 0; i < records.size(); i++) {
                 UsageRecord u = (UsageRecord) records.get(i);
@@ -118,10 +121,7 @@ public class StreamProcessor {
                         continue;
                     }
 
-                    if (fraudRule.isSuspicious(u)) {
-                        out.fraud.write(u);
-                        ct.fraud++;
-                    }
+                    fraud.screen(u);
 
                     out.dwh.write(u);
                     if (UmsConstants.PREPAID.equals(u.getPaymentType())) {
@@ -138,6 +138,7 @@ public class StreamProcessor {
                     out.reject.write(u, re);
                 }
             }
+            fraud.complete();
         } catch (Exception e) {
             log.error(cfg.getName() + ": error processing " + file.getName(), e);
             ct.status = "ERROR: " + e.getMessage();
@@ -176,6 +177,7 @@ public class StreamProcessor {
     public void setAggregator(PartialCdrAggregator aggregator) { this.aggregator = aggregator; }
     public void setEnricher(RecordEnricher enricher) { this.enricher = enricher; }
     public void setFilter(RecordFilter filter) { this.filter = filter; }
-    public void setFraudRule(FraudRule fraudRule) { this.fraudRule = fraudRule; }
+    public void setFraudRule(FraudRule fraudRule) { this.fraudStage = new LocalFraudStage(fraudRule); }
+    public void setFraudStage(FraudStage fraudStage) { this.fraudStage = fraudStage; }
     public void setAuditLogger(AuditLogger auditLogger) { this.auditLogger = auditLogger; }
 }

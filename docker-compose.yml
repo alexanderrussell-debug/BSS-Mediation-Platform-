@@ -3,6 +3,8 @@
 #   docker compose up -d --build kafka decoder-svc   # broker + decoder-svc (creates the topics)
 #   docker compose run --rm ums                      # gen-samples + run-once, ums.decode.mode=kafka
 #   docker compose down -v
+# fraud stage in fraud-svc: docker compose up -d --build fraud-svc, then
+#   docker compose run --rm -e UMS_FRAUD_MODE=kafka ums
 #
 # Kafka is reachable from the host at localhost:29092. Base images / Maven mirror can be
 # overridden (e.g. KAFKA_IMAGE=mirror.gcr.io/apache/kafka:3.9.1, BUILD_IMAGE=mirror.gcr.io/library/maven:3.9-eclipse-temurin-21,
@@ -51,6 +53,19 @@ services:
       DECODER_INBOX: /var/ums/decoder-inbox
     volumes:
       - decoder-inbox:/var/ums/decoder-inbox
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  fraud-svc:
+    build:
+      context: .
+      dockerfile: fraud-svc/Dockerfile
+      args: *build-args
+    image: fraud-svc:5.2.1
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     depends_on:
       kafka:
         condition: service_healthy
