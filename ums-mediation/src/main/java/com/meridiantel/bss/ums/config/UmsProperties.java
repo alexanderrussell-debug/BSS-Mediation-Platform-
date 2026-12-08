@@ -21,7 +21,8 @@ public record UmsProperties(
         @Valid @NotNull Ref ref,
         @Valid @NotNull Tariff tariff,
         @Valid @NotNull Filter filter,
-        @Valid Decode decode) {
+        @Valid Decode decode,
+        @Valid Billing billing) {
 
     public record Archive(boolean enabled) {
     }
@@ -47,5 +48,15 @@ public record UmsProperties(
     }
 
     public record Kafka(@NotBlank String bootstrapServers) {
+    }
+
+    public enum BillingMode { LOCAL, KAFKA }
+
+    /**
+     * @param mode    LOCAL: write BillCore UDR v2 files in-process; KAFKA: delegate to billcore-udr-adapter
+     * @param timeout how long to wait for billcore-udr-adapter per file
+     */
+    public record Billing(@NotNull BillingMode mode, @NotNull java.time.Duration timeout,
+            @Valid @NotNull Kafka kafka) {
     }
 }

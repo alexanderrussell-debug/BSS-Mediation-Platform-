@@ -22,5 +22,6 @@
         <module>ums-archrules</module>
         <module>ums-mediation</module>
         <module>decoder-svc</module>
+        <module>billcore-udr-adapter</module>
     </modules>
 </project>

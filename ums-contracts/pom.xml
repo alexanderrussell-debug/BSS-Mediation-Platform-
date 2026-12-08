@@ -62,6 +62,7 @@
                             <sourceDirectory>${project.basedir}/src/main/avro</sourceDirectory>
                             <imports>
                                 <import>${project.basedir}/src/main/avro/UsageRecordData.avsc</import>
+                                <import>${project.basedir}/src/main/avro/BillingRecordData.avsc</import>
                             </imports>
                             <stringType>String</stringType>
                             <enableDecimalLogicalType>false</enableDecimalLogicalType>

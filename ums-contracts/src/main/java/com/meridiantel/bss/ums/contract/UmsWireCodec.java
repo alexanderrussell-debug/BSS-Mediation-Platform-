@@ -12,7 +12,10 @@ import org.apache.avro.message.SchemaStore;
 import org.apache.avro.specific.SpecificData;
 import org.apache.avro.specific.SpecificRecord;
 
+import com.meridiantel.bss.ums.avro.BillcoreFileEvent;
+import com.meridiantel.bss.ums.avro.BillingFileEvent;
 import com.meridiantel.bss.ums.avro.DecodedFileEvent;
+import com.meridiantel.bss.ums.avro.UsageBillingEvent;
 import com.meridiantel.bss.ums.avro.UsageRawEvent;
 import com.meridiantel.bss.ums.avro.UsageRejectedEvent;
 
@@ -30,6 +33,12 @@ public final class UmsWireCodec<T extends SpecificRecord> {
             new UmsWireCodec<>(UmsTopics.USAGE_REJECTED, UsageRejectedEvent.getClassSchema());
     public static final UmsWireCodec<DecodedFileEvent> USAGE_FILES =
             new UmsWireCodec<>(UmsTopics.USAGE_FILES, DecodedFileEvent.getClassSchema());
+    public static final UmsWireCodec<UsageBillingEvent> USAGE_BILLING =
+            new UmsWireCodec<>(UmsTopics.USAGE_BILLING, UsageBillingEvent.getClassSchema());
+    public static final UmsWireCodec<BillingFileEvent> USAGE_BILLING_FILES =
+            new UmsWireCodec<>(UmsTopics.USAGE_BILLING_FILES, BillingFileEvent.getClassSchema());
+    public static final UmsWireCodec<BillcoreFileEvent> USAGE_BILLCORE_FILES =
+            new UmsWireCodec<>(UmsTopics.USAGE_BILLCORE_FILES, BillcoreFileEvent.getClassSchema());
 
     private final String topic;
     private final BinaryMessageEncoder<T> encoder;

@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "UsageBillingEvent",
+  "namespace": "com.meridiantel.bss.ums.avro",
+  "doc": "Topic usage.billing: one postpaid record for BillCore UDR v2 output. Key: <sourceStream>/<sourceFile>.",
+  "fields": [
+    {"name": "handoffId", "type": "string", "doc": "id of the source input file batch"},
+    {"name": "recordIndex", "type": "int", "doc": "0-based order of this record within the file's postpaid output"},
+    {"name": "fileRecordCount", "type": "int", "doc": "total postpaid records in this file"},
+    {"name": "record", "type": "com.meridiantel.bss.ums.avro.BillingRecordData"}
+  ]
+}

@@ -12,8 +12,12 @@ import java.util.Date;
 
 import org.junit.jupiter.api.Test;
 
+import com.meridiantel.bss.ums.avro.BillcoreFileEvent;
+import com.meridiantel.bss.ums.avro.BillcoreStatus;
+import com.meridiantel.bss.ums.avro.BillingFileEvent;
 import com.meridiantel.bss.ums.avro.DecodeStatus;
 import com.meridiantel.bss.ums.avro.DecodedFileEvent;
+import com.meridiantel.bss.ums.avro.UsageBillingEvent;
 import com.meridiantel.bss.ums.avro.UsageRawEvent;
 import com.meridiantel.bss.ums.avro.UsageRejectedEvent;
 import com.meridiantel.bss.ums.core.UsageRecord;
@@ -58,6 +62,32 @@ public class WireContractTest {
     static UsageRawEvent sampleRaw() {
         return UsageRawEvent.newBuilder().setHandoffId("h-1").setRecordIndex(2).setFileRecordCount(5)
                 .setRecord(UsageRecordMapper.toAvro(sampleRecord())).build();
+    }
+
+    static UsageRecord sampleBillingRecord() {
+        UsageRecord u = new UsageRecord();
+        u.setSourceStream("PGW_SG");
+        u.setSourceFile("PGW_SG01_202506141000_0001.csv");
+        u.setSourcePosition(6);
+        u.setRecordType("GPR");
+        u.setAccountNo("SG10000005");
+        u.setServedMsisdn("6591000005");
+        u.setOtherParty("");
+        u.setStartTime(new Date(1749868380000L));
+        u.setDurationSec(540);
+        u.setVolumeBytes(629145600L);
+        u.setZone("DATA_ROAM");
+        u.setRoaming(true);
+        u.setRoamingPartner("PARTNER-KR1");
+        u.setTariffBand("PEAK");
+        u.setRatePlan("POST5G_XL");
+        u.setPaymentType("POSTPAID");
+        return u;
+    }
+
+    static UsageBillingEvent sampleBilling() {
+        return UsageBillingEvent.newBuilder().setHandoffId("h-bill-1").setRecordIndex(1).setFileRecordCount(2)
+                .setRecord(BillingRecordMapper.toAvro(sampleBillingRecord())).build();
     }
 
     @Test
@@ -113,6 +143,47 @@ public class WireContractTest {
                 .setRecordCount(0).setRejectedCount(0).build());
         assertThrows(UncheckedIOException.class, () -> UmsWireCodec.USAGE_RAW.decode(other));
         assertThrows(UncheckedIOException.class, () -> UmsWireCodec.USAGE_RAW.decode(new byte[] {1, 2, 3}));
+        assertThrows(UncheckedIOException.class, () -> UmsWireCodec.USAGE_BILLING.decode(other));
+    }
+
+    @Test
+    public void billingMapperRoundTripsEveryField() {
+        UsageRecord u = sampleBillingRecord();
+        UsageRecord back = BillingRecordMapper.fromAvro(BillingRecordMapper.toAvro(u));
+        assertEquals(BillingRecordMapper.toAvro(u), BillingRecordMapper.toAvro(back));
+        assertEquals(u.getAccountNo(), back.getAccountNo());
+        assertEquals(u.getZone(), back.getZone());
+        assertEquals(u.isRoaming(), back.isRoaming());
+        assertEquals(u.getRoamingPartner(), back.getRoamingPartner());
+        assertEquals(u.getTariffBand(), back.getTariffBand());
+        assertEquals(u.getRatePlan(), back.getRatePlan());
+        assertEquals(u.getPaymentType(), back.getPaymentType());
+        assertEquals(u.getStartTime(), back.getStartTime());
+    }
+
+    @Test
+    public void usageBillingV1BytesAreStable() throws Exception {
+        byte[] v1 = resource("/wire/usage.billing-v1.bin");
+        assertArrayEquals(v1, UmsWireCodec.USAGE_BILLING.encode(sampleBilling()), "encoding of usage.billing changed");
+        UsageBillingEvent e = UmsWireCodec.USAGE_BILLING.decode(v1);
+        assertEquals(sampleBilling(), e);
+        assertEquals("a7245968a1cf93c9", reverseFingerprint(v1), "usage.billing v1 fingerprint");
+    }
+
+    @Test
+    public void billingAndBillcoreFilesRoundTrip() {
+        BillingFileEvent bf = BillingFileEvent.newBuilder().setHandoffId("h-bill-1").setSourceStream("PGW_SG")
+                .setSourceFile("PGW_SG01_202506141000_0001.csv").setTimezone("Asia/Singapore").setRecordCount(2)
+                .build();
+        assertEquals(bf, UmsWireCodec.USAGE_BILLING_FILES.decode(UmsWireCodec.USAGE_BILLING_FILES.encode(bf)));
+        assertEquals("usage.billing.files/v1", UmsWireCodec.USAGE_BILLING_FILES.schemaHeader());
+
+        BillcoreFileEvent cf = BillcoreFileEvent.newBuilder().setHandoffId("h-bill-1").setSourceStream("PGW_SG")
+                .setSourceFile("PGW_SG01_202506141000_0001.csv").setFileSeq(1L)
+                .setOutputFile("UDR_PGW_SG_20250615100000_1.dat").setRecordCount(2)
+                .setStatus(BillcoreStatus.WRITTEN).build();
+        assertEquals(cf, UmsWireCodec.USAGE_BILLCORE_FILES.decode(UmsWireCodec.USAGE_BILLCORE_FILES.encode(cf)));
+        assertEquals("usage.billcore.files/v1", UmsWireCodec.USAGE_BILLCORE_FILES.schemaHeader());
     }
 
     /** single-object encoding stores the fingerprint little-endian after the C3 01 marker */

@@ -16,7 +16,8 @@ COPY ums-core ./ums-core
 COPY ums-contracts ./ums-contracts
 COPY ums-archrules ./ums-archrules
 COPY decoder-svc ./decoder-svc
-# reactor member (not built here) + what the contract test reads from it
+# reactor members (not built here) + what the contract test reads from ums-mediation
+COPY billcore-udr-adapter/pom.xml ./billcore-udr-adapter/
 COPY ums-mediation/pom.xml ./ums-mediation/
 COPY ums-mediation/src/main/resources/ums.properties ./ums-mediation/src/main/resources/
 COPY ums-mediation/golden-master/golden/input ./ums-mediation/golden-master/golden/input

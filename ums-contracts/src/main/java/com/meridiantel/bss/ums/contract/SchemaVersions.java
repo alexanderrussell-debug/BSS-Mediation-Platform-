@@ -16,10 +16,13 @@ import org.apache.avro.Schema;
  */
 public final class SchemaVersions {
 
-    /** Current (latest released) version of the three decoder topics. */
+    /** Current (latest released) version of the decoder and billing adapter topics. */
     public static final int USAGE_RAW_VERSION = 1;
     public static final int USAGE_REJECTED_VERSION = 1;
     public static final int USAGE_FILES_VERSION = 1;
+    public static final int USAGE_BILLING_VERSION = 1;
+    public static final int USAGE_BILLING_FILES_VERSION = 1;
+    public static final int USAGE_BILLCORE_FILES_VERSION = 1;
 
     private SchemaVersions() {
     }
@@ -29,6 +32,9 @@ public final class SchemaVersions {
             case UmsTopics.USAGE_RAW: return USAGE_RAW_VERSION;
             case UmsTopics.USAGE_REJECTED: return USAGE_REJECTED_VERSION;
             case UmsTopics.USAGE_FILES: return USAGE_FILES_VERSION;
+            case UmsTopics.USAGE_BILLING: return USAGE_BILLING_VERSION;
+            case UmsTopics.USAGE_BILLING_FILES: return USAGE_BILLING_FILES_VERSION;
+            case UmsTopics.USAGE_BILLCORE_FILES: return USAGE_BILLCORE_FILES_VERSION;
             default: throw new IllegalArgumentException("unknown topic " + topic);
         }
     }

@@ -56,7 +56,25 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # one batch cycle (bin/ums.sh gen-samples && run-once) with the decode stage in decoder-svc
+  billcore-udr-adapter:
+    build:
+      context: .
+      dockerfile: billcore-udr-adapter/Dockerfile
+      args: *build-args
+    image: billcore-udr-adapter:5.2.1
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      BILLCORE_OUTPUT_DIR: /var/ums/output/billing
+      BILLCORE_STATE_DIR: /var/ums/state/billcore
+    volumes:
+      - billcore-output:/var/ums/output/billing
+      - billcore-state:/var/ums/state/billcore
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # one batch cycle (bin/ums.sh gen-samples && run-once) with extracted stages over Kafka
   ums:
     profiles: ["batch"]
     build:
@@ -67,12 +85,18 @@ services:
     environment:
       UMS_DECODE_MODE: kafka
       UMS_DECODE_INBOX: /var/ums/decoder-inbox
+      UMS_BILLING_MODE: kafka
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     volumes:
       - decoder-inbox:/var/ums/decoder-inbox
+      - billcore-output:/opt/ums/data/output/billing
     depends_on:
       decoder-svc:
+        condition: service_started
+      billcore-udr-adapter:
         condition: service_started
 
 volumes:
   decoder-inbox:
+  billcore-output:
+  billcore-state:
