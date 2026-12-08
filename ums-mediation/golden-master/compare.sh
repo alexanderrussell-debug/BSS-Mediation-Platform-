@@ -34,7 +34,7 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-case "$MAX" in ''|*[!0-9]*) echo "--max must be a non-negative integer" >&2; exit 2 ;; esac
+case "$MAX" in ''|*[!0-9]*|??????????*) echo "--max must be an integer 0..999999999" >&2; exit 2 ;; esac
 GOLDEN=$(cd "$GOLDEN" && pwd)
 mkdir -p "$WORK"
 WORK=$(cd "$WORK" && pwd)
